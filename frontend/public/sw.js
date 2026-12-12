@@ -2,12 +2,13 @@
 // Guarda la app en el teléfono para que abra aunque no haya internet.
 // No guarda nada de la API ni datos de salud: esos quedan en localStorage.
 
-const VERSION = 'juntas-v2';
+const VERSION = 'juntas-v3';
 const BASICOS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/logo.png',
+  '/logo-carga.webp',
   '/logotipo-pequeno.png',
   '/iconos/icono-192.png',
   '/iconos/icono-512.png',
