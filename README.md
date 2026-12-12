@@ -4,8 +4,10 @@
 
 Proyecto para el **Hackathon AWS desde Cero** de Código Facilito y AWS, diciembre de 2026.
 
-🌐 **Demo:** https://
+🌐 **Demo:** https://main.d1bzt90d8qfst3.amplifyapp.com
 🎥 **Video:** https://
+
+> Los consultorios de la demo son **datos de ejemplo**, no son consultorios reales.
 
 ---
 
@@ -38,21 +40,21 @@ Funciona como un **quiz de botones grandes**: una pregunta por pantalla, sin tie
 flowchart TD
     I[¿Qué necesitas hoy?] --> A[Busco ginecóloga]
     I --> B[Ya tengo una cita]
+    I --> M[Mi cita: indicaciones de la doctora]
     A --> P[6 preguntas con botones grandes]
     P --> R[Revisa tus respuestas]
-    R --> RES[Sus 3 mejores opciones]
+    R --> RES[Sus 3 mejores opciones y por qué]
     RES --> F[Ficha Cómo atenderme con QR]
     B --> F
     F --> C[Revisar mi consultorio]
     C --> PREP[Preguntas para llevar a la consulta]
-    PREP -. después de la cita .-> IND[Indicaciones de la doctora en letra grande]
 ```
 
 ### Busco ginecóloga
 
 Responde 6 preguntas con un toque:
 
-1. ¿En qué zona estás?
+1. ¿En qué zona estás? (o "Usar mi ubicación")
 2. ¿Cómo te mueves?
 3. ¿Cómo prefieres que te examinen?
 4. ¿Puedes usar estribos?
@@ -61,23 +63,17 @@ Responde 6 preguntas con un toque:
 
 Antes de ver los resultados puede revisar y cambiar cualquier respuesta.
 
-La app muestra solo los consultorios que tienen lo que ella necesita, como una camilla que baja, una grúa o atención en su propia silla. Los ordena por cercanía y por su preferencia de doctora, y explica en palabras sencillas por qué recomienda cada uno.
+La app pone primero los consultorios que tienen **todo** lo que ella necesita, como una camilla que baja, una grúa o atención en su propia silla. Después los ordena por cercanía y por su preferencia de doctora, y le explica en palabras sencillas por qué recomienda cada uno. Si a un consultorio le falta algo, se lo dice y le sugiere llamar antes.
 
 ### Ya tengo una cita
 
-- Muestra su ficha "Cómo atenderme", con su código QR, para enviarla al consultorio.
+- Muestra su ficha "Cómo atenderme", con su código QR, para enviarla al consultorio por WhatsApp.
 - Le dice qué tan accesible es su consultorio.
 - Le da una lista de preguntas para la consulta (anticonceptivos, riesgo de coágulos, embarazo, vida sexual), temas que muchos médicos no tocan con mujeres con discapacidad.
 
-### Después de la cita
+### Mi cita
 
-La doctora escanea el QR y envía:
-
-- Qué encontró, en palabras sencillas.
-- La receta.
-- Los próximos pasos.
-
-La paciente lo ve en letra grande, con íconos, y puede escucharlo en voz alta.
+Muestra en letra grande y con íconos lo que dijo la doctora, los medicamentos y el próximo control. Se puede **escuchar en voz alta**. En la demo usa una cita de ejemplo.
 
 ## Accesibilidad
 
@@ -86,71 +82,107 @@ Diseñada para manos con poca fuerza o precisión:
 - **Botones de respuesta grandes** a todo el ancho, con espacio entre ellos.
 - **Un solo toque.** Nada pide deslizar, mantener presionado ni tocar dos veces.
 - **Tocar solo marca la opción.** El botón "Siguiente" confirma, así un toque accidental no la hace avanzar.
-- **Sin tiempo límite**, y con un botón para escuchar cada pregunta.
+- **Sin tiempo límite**, y con un botón **Escuchar** para oír cada pantalla (voz de Amazon Polly).
 - **Corregir es fácil:** puede revisar y cambiar sus respuestas, retomar donde quedó si se cerró la app y editar su ficha.
 - **Botones estándar**, que funcionan con el acceso por voz y por pulsador del celular.
+
+## Instálala en tu celular
+
+La app es una **PWA**: se instala desde el enlace, sin tienda de apps, y abre aunque no haya internet.
+
+- **Android (Chrome):** abre la demo → menú ⋮ → **Instalar app**.
+- **iPhone (Safari):** abre la demo → **Compartir** → **Agregar a inicio**.
 
 ## Arquitectura en AWS
 
 ```mermaid
 flowchart LR
-    U[Celular] --> AMP[AWS Amplify<br/>web app]
-    AMP --> APIGW[Amazon API Gateway]
-    APIGW --> L[AWS Lambda]
-    L --> DDB[(Amazon DynamoDB)]
-    L --> BR[Amazon Bedrock]
-    L --> POL[Amazon Polly]
-    L --> CW[Amazon CloudWatch]
+    U[Celular] --> AMP[AWS Amplify<br/>web app PWA]
+    U --> APIGW[Amazon API Gateway<br/>HTTP API]
+    APIGW --> L1[Lambda<br/>recomendar]
+    APIGW --> L2[Lambda<br/>consultorios]
+    APIGW --> L3[Lambda<br/>voz]
+    L1 --> DDB[(Amazon DynamoDB)]
+    L2 --> DDB
+    L1 -.-> BR[Amazon Bedrock]
+    L3 --> POL[Amazon Polly]
+    L1 & L2 & L3 --> CW[Amazon CloudWatch]
+    CW --> SNS[Amazon SNS]
 ```
 
 | Servicio | Qué hace en el proyecto |
 |---|---|
-| **AWS Amplify** | Publica la web app. |
-| **Amazon API Gateway** | Recibe las peticiones de la app. |
-| **AWS Lambda** | Elige los mejores consultorios según las respuestas, y guarda y entrega las indicaciones de la cita. |
-| **Amazon DynamoDB** | Guarda los consultorios, con su información de accesibilidad, y las indicaciones de la doctora. |
-| **Amazon Bedrock** | Explica en lenguaje sencillo por qué se recomienda cada consultorio y simplifica las indicaciones médicas. |
-| **Amazon Polly** | Lee las preguntas y las indicaciones en voz alta. |
-| **Amazon CloudWatch** | Registra errores y avisa si algo falla. |
-| **AWS CDK** | Define toda la infraestructura como código. |
-| **AWS Budgets** | Controla el costo con una alerta de presupuesto. |
+| **AWS Amplify** | Publica la web app con HTTPS. |
+| **Amazon API Gateway** | Recibe las peticiones de la app. Limita a 10 peticiones por segundo y solo acepta llamadas desde la app (CORS). |
+| **AWS Lambda** | Tres funciones: elige los mejores consultorios según las respuestas, entrega la lista de consultorios y genera la voz. |
+| **Amazon DynamoDB** | Guarda los consultorios con su información de accesibilidad. |
+| **Amazon Polly** | Lee las pantallas en voz alta, en español (voz Lupe). |
+| **Amazon Bedrock** | Redacta en lenguaje sencillo por qué se recomienda cada consultorio. Si no está disponible, la app usa un texto armado con reglas, así que la usuaria nunca ve un error. |
+| **Amazon CloudWatch** | Registros sin datos personales, 4 alarmas de errores, un panel y una métrica que cuenta cuándo se usó el texto con reglas. |
+| **Amazon SNS** | Envía los avisos de las alarmas. |
+| **AWS CDK** | Define toda la infraestructura del backend como código (`backend/lib/juntas-stack.ts`). |
+| **AWS IAM** | Cada función tiene solo los permisos que necesita. |
+| **AWS Budgets** | Alerta de presupuesto por correo (se activa al desplegar con un correo). |
 
 La elección de consultorios se hace con **reglas claras**, no con IA, para que siempre se pueda explicar el porqué. La IA solo se usa para redactar esa explicación en palabras sencillas.
 
 ## Privacidad
 
-- No hace falta registrarse.
-- Las respuestas y la ficha se guardan solo en el celular de la usuaria.
-- La app no pide nombres. Las indicaciones de la cita se guardan con un código aleatorio, el del QR.
-- Los consultorios de la demo son **datos de ejemplo**.
+- No hace falta registrarse y la app no pide nombres.
+- Las respuestas, la ficha y los datos de la cita se guardan **solo en el celular** de la usuaria.
+- A la API solo viajan las 6 respuestas del quiz, validadas contra una lista de valores permitidos.
+- Los registros de AWS no guardan datos de salud ni direcciones IP.
 
 ## Cómo ejecutarlo
 
-```bash
-git clone https://github.com/<usuario>/<repositorio>.git
-cd <repositorio>
+Necesitas Node.js 22 o más y, para el backend, una cuenta de AWS con credenciales configuradas.
 
-# Infraestructura en AWS
-cd infra && npm install && npx cdk deploy
+```bash
+git clone https://github.com/BoutierDiana/juntas.git
+cd juntas
+
+# Backend en AWS (CDK)
+cd backend
+npm install
+npm test
+npx cdk deploy            # opcional: -c correoAlertas=tu@correo.com para alertas y presupuesto
 
 # App en local
-cd ../frontend && npm install && npm run dev
+cd ../frontend
+npm install
+cp .env.example .env.local   # pon en VITE_API_URL la URL que imprime cdk deploy
+npm run dev
+```
+
+Sin `VITE_API_URL`, la app funciona igual con sus datos de ejemplo y la voz del navegador.
+
+Para borrar todo lo creado en AWS: `cd backend && npx cdk destroy`.
+
+## Estructura
+
+```
+frontend/   App web (React + Vite), PWA
+  src/datos/      Preguntas y consultorios de ejemplo
+  src/logica/     Ranking, ficha, voz y conexión con la API
+  src/pantallas/  Pantallas de cada camino
+backend/    Infraestructura y funciones (AWS CDK + Lambda)
+  lib/            Definición de la infraestructura
+  lambda/         Código de las funciones
+  test/           Pruebas de las funciones
 ```
 
 ## Diseño
-
-<!-- Si subes una imagen del flujo, cambia el nombre de archivo de abajo -->
-![Flujo de la app](docs/flujo.png)
 
 - **Colores:** vino `#A3195B`, rosa suave `#F2C9D9` y beige `#F3EBE2`.
 - **Tipografía:** Nunito.
 
 ## Lo que sigue
 
+- Que la doctora escanee el QR y envíe las indicaciones de la cita a la paciente.
 - Una página para que los consultorios registren su accesibilidad.
 - Reseñas de las propias usuarias.
 - Responder solo con la voz.
 
 ## Equipo
 
-- Nombre · [@BoutierDiana](https://github.com/BoutierDiana)
+- Diana Boutier Vaca · [@BoutierDiana](https://github.com/BoutierDiana)
