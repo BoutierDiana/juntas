@@ -1,0 +1,30 @@
+{
+  "name": "juntas-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "synth": "cdk synth --profile bootcamp",
+    "diff": "cdk diff --profile bootcamp",
+    "deploy": "cdk deploy --profile bootcamp",
+    "destroy": "cdk destroy --profile bootcamp"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
+    "@aws-sdk/client-dynamodb": "^3.1189.0",
+    "@aws-sdk/client-polly": "^3.1189.0",
+    "@aws-sdk/lib-dynamodb": "^3.1189.0",
+    "@aws-sdk/util-dynamodb": "^3.996.10",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "aws-cdk": "2.1150.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

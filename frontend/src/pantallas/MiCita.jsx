@@ -1,0 +1,133 @@
+import Icono from '../componentes/Icono.jsx';
+import Barra from '../componentes/Barra.jsx';
+import { CITA_DEMO } from '../datos/cita-demo.js';
+import { CONSULTORIOS } from '../datos/consultorios-demo.js';
+import { leer } from '../logica/voz.js';
+
+const cita = CITA_DEMO;
+const consultorio = CONSULTORIOS.find((c) => c.id === cita.consultorioId);
+
+function textoCompleto() {
+  const meds = cita.medicamentos.map((m) => `${m.nombre}: ${m.cantidad}, ${m.cuando}.`).join(' ');
+  return `${cita.queDijo.map((q) => q.texto).join(' ')} Tus medicamentos: ${meds} Próximo control: ${cita.proximoControl.texto}.`;
+}
+
+export function MiCita({ a }) {
+  return (
+    <div className="pantalla">
+      <Barra onAtras={a.atras} titulo={`Tu cita del ${cita.fecha}`} />
+      <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--gris)', marginTop: -8 }}>{consultorio.nombre}</p>
+      <button type="button" className="menu" onClick={() => a.ir('queDijo')}>
+        <span className="opcion-icono" style={{ background: 'var(--vino)' }}><Icono nombre="mensajeTexto" /></span>Qué me dijo la doctora
+      </button>
+      <button type="button" className="menu" onClick={() => a.ir('medicamentos')}>
+        <span className="opcion-icono" style={{ background: 'var(--rosa-medio)' }}><Icono nombre="pastilla" /></span>Mis medicamentos
+      </button>
+      <button type="button" className="menu" onClick={() => a.ir('proximos')}>
+        <span className="opcion-icono" style={{ background: 'var(--arena)' }}><Icono nombre="calendario" /></span>Próximos pasos
+      </button>
+      <div className="abajo">
+        <button type="button" className="boton boton-principal" onClick={() => leer(textoCompleto())}>
+          <Icono nombre="altavoz" />Escuchar todo
+        </button>
+        <p className="demo">Datos de ejemplo</p>
+      </div>
+    </div>
+  );
+}
+
+export function QueDijo({ a }) {
+  return (
+    <div className="pantalla">
+      <Barra onAtras={a.atras} titulo="Qué me dijo la doctora" />
+      <div className="tarjeta" style={{ gap: 16, padding: 20 }}>
+        {cita.queDijo.map((q) => (
+          <p key={q.texto} style={{ fontSize: 22, lineHeight: 1.35, fontWeight: q.destacado ? 900 : 700, color: q.destacado ? 'var(--vino)' : 'inherit' }}>{q.texto}</p>
+        ))}
+      </div>
+      <div className="caja-rosa"><span><b style={{ color: 'var(--vino-oscuro)' }}>Atendida por:</b> {cita.atendidaPor}</span></div>
+      <button type="button" className="boton boton-secundario" onClick={() => leer(cita.queDijo.map((q) => q.texto).join(' '))}>
+        <Icono nombre="altavoz" />Escuchar
+      </button>
+      <div className="abajo">
+        <button type="button" className="boton boton-principal" onClick={() => a.ir('medicamentos')}>
+          Ver mis medicamentos<Icono nombre="flecha" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function Medicamentos({ a }) {
+  return (
+    <div className="pantalla">
+      <Barra onAtras={a.atras} titulo="Mis medicamentos"
+        textoParaLeer={cita.medicamentos.map((m) => `${m.nombre}: ${m.cantidad}, ${m.cuando}.`).join(' ')} />
+      {cita.medicamentos.map((m) => {
+        const tomas = a.tomas[m.id] ?? [];
+        const tomadaHoy = tomas.includes(a.hoy);
+        return (
+          <div key={m.id} className={`tarjeta ${m.diario ? 'tarjeta-destacada' : ''}`} style={{ padding: '16px 18px' }}>
+            <b style={{ fontSize: 23, lineHeight: 1.15 }}>{m.nombre}</b>
+            <div className="item"><Icono nombre="pastilla" className="arena" />{m.cantidad}</div>
+            <div className="item"><Icono nombre={m.momento === 'manana' ? 'sol' : m.momento === 'noche' ? 'luna' : 'alerta'} className="arena" />{m.cuando}</div>
+            {m.dias && <div className="item"><Icono nombre="calendario" className="arena" />Por {m.dias} días · quedan {Math.max(m.dias - tomas.length, 0)}</div>}
+            {m.maximo && <div className="item"><Icono nombre="reloj" className="arena" />{m.maximo}</div>}
+            {m.diario && (
+              <button type="button" className="boton boton-principal" aria-pressed={tomadaHoy} onClick={() => a.alternarToma(m.id)}
+                style={tomadaHoy ? { background: 'var(--beige-2)', color: 'var(--vino-oscuro)' } : undefined}>
+                <Icono nombre="check" />{tomadaHoy ? 'Tomada hoy (tocar para deshacer)' : 'Ya la tomé hoy'}
+              </button>
+            )}
+          </div>
+        );
+      })}
+      <p className="demo">Datos de ejemplo</p>
+    </div>
+  );
+}
+
+// Crea un archivo de calendario (.ics) que cualquier celular puede abrir.
+function agregarAlCalendario() {
+  const fecha = cita.proximoControl.fecha.replaceAll('-', '');
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Juntas nos cuidamos//ES',
+    'BEGIN:VEVENT', `UID:control-${fecha}@juntas`, `DTSTART;VALUE=DATE:${fecha}`,
+    'SUMMARY:Control ginecológico', `DESCRIPTION:Control en ${consultorio.nombre}. Lleva tu ficha con QR.`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n');
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  enlace.download = 'control-ginecologico.ics';
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
+}
+
+export function ProximosPasos({ a }) {
+  return (
+    <div className="pantalla">
+      <Barra onAtras={a.atras} titulo="Próximos pasos" />
+      <div className="tarjeta">
+        <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--gris)' }}>Próximo control</span>
+        <b style={{ fontSize: 26, color: 'var(--vino)' }}>{cita.proximoControl.texto}</b>
+        <button type="button" className="boton boton-secundario" onClick={agregarAlCalendario}>
+          <Icono nombre="calendario" />Agregar a mi calendario
+        </button>
+      </div>
+      {cita.pendientes.map((p) => (
+        <div className="tarjeta" key={p.titulo}>
+          <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--gris)' }}>Esperando resultado</span>
+          <b style={{ fontSize: 21 }}>{p.titulo}</b>
+          <span style={{ fontSize: 17, lineHeight: 1.4 }}>{p.detalle}</span>
+        </div>
+      ))}
+      <div className="abajo">
+        <button type="button" className="boton boton-principal"
+          onClick={() => a.avisar('Este es un consultorio de demostración: todavía no tiene WhatsApp real.')}>
+          <Icono nombre="mensaje" />Tengo una duda
+        </button>
+        <p className="nota">Esto resume lo que indicó tu doctora. Si algo no está claro, pregúntale a ella.</p>
+      </div>
+    </div>
+  );
+}
