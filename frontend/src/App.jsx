@@ -26,6 +26,8 @@ export default function App() {
   const [marcadas, setMarcadas] = useState(() => cargar('preguntasConsulta', []));
   const [tomas, setTomas] = useState(() => cargar('tomas', {}));
   const [mensaje, setMensaje] = useState('');
+  // Ubicación exacta: solo en memoria, nunca se guarda ni se envía a la API.
+  const [ubicacion, setUbicacion] = useState(null);
   // Consultorios: empiezan con los locales y se reemplazan por los de DynamoDB si la API responde.
   const [consultorios, setConsultorios] = useState(CONSULTORIOS);
   const [enLinea, setEnLinea] = useState(null);
@@ -59,7 +61,7 @@ export default function App() {
 
   // Todo lo que las pantallas pueden usar.
   const a = {
-    respuestas, consultorioId, marcadas, tomas, hoy, consultorios, enLinea, guardarEnLinea,
+    respuestas, consultorioId, marcadas, tomas, hoy, consultorios, enLinea, guardarEnLinea, ubicacion, setUbicacion,
     ir, atras, reiniciar,
     avisar: setMensaje,
     setConsultorioId,

@@ -3,6 +3,7 @@ import Barra from '../componentes/Barra.jsx';
 import { NOMBRES_ZONA, CARACTERISTICAS } from '../datos/consultorios-demo.js';
 import { lineasFicha, compartirFicha } from '../logica/ficha.js';
 import { FichaQR } from './CaminoA.jsx';
+import { abrirComoLlegar } from '../logica/ubicacion.js';
 
 // Si todavía no tiene ficha, la crea con 3 preguntas.
 export function TieneFicha({ a }) {
@@ -96,7 +97,7 @@ export function MiConsultorio({ a }) {
       </div>
       <div className="abajo">
         <button type="button" className="boton boton-secundario"
-          onClick={() => a.avisar(`Queda en ${consultorio.direccion ?? NOMBRES_ZONA[consultorio.zona]}. Pronto podrás abrirlo en el mapa.`)}>
+          onClick={() => abrirComoLlegar(consultorio)}>
           <Icono nombre="ubicacion" />Cómo llegar
         </button>
         <button type="button" className="boton boton-borde" onClick={() => a.setConsultorioId(null)}>Es otro consultorio</button>
