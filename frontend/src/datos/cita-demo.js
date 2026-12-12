@@ -4,7 +4,7 @@
 export const CITA_DEMO = {
   fecha: '10 de diciembre',
   consultorioId: 'a',
-  atendidaPor: 'Ginecóloga del Consultorio A',
+  atendidaPor: 'Ginecóloga del Centro Ginecológico Florecer',
   queDijo: [
     { texto: 'Tu chequeo salió bien.', destacado: true },
     { texto: 'Te hicimos el Papanicolaou.' },
