@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { PREGUNTAS, PREGUNTAS_FICHA } from './datos/preguntas.js';
+import { cargar, guardar } from './logica/guardado.js';
+import { tieneDatosDeFicha } from './logica/ficha.js';
+import { Inicio, Retomar } from './pantallas/Inicio.jsx';
+import { Pregunta, Revisa, Resultados, Detalle, FichaLista } from './pantallas/CaminoA.jsx';
+import { TieneFicha, MiFicha, MiConsultorio, Preparate, Listo } from './pantallas/CaminoB.jsx';
+import { MiCita, QueDijo, Medicamentos, ProximosPasos } from './pantallas/MiCita.jsx';
+
+const BUSQUEDA = PREGUNTAS.map((_, i) => i);
+
+function hoyLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export default function App() {
+  // Historial de pantallas: "Atrás" quita la última.
+  const [pila, setPila] = useState(() => [{ nombre: cargar('enCurso', false) ? 'retomar' : 'inicio' }]);
+  const [respuestas, setRespuestas] = useState(() => cargar('respuestas', {}));
+  const [paso, setPaso] = useState(() => cargar('paso', 0));
+  const [enCurso, setEnCurso] = useState(() => cargar('enCurso', false));
+  const [consultorioId, setConsultorioId] = useState(() => cargar('consultorio', null));
+  const [marcadas, setMarcadas] = useState(() => cargar('preguntasConsulta', []));
+  const [tomas, setTomas] = useState(() => cargar('tomas', {}));
+  const [mensaje, setMensaje] = useState('');
+
+  useEffect(() => guardar('respuestas', respuestas), [respuestas]);
+  useEffect(() => guardar('paso', paso), [paso]);
+  useEffect(() => guardar('enCurso', enCurso), [enCurso]);
+  useEffect(() => guardar('consultorio', consultorioId), [consultorioId]);
+  useEffect(() => guardar('preguntasConsulta', marcadas), [marcadas]);
+  useEffect(() => guardar('tomas', tomas), [tomas]);
+
+  const actual = pila[pila.length - 1];
+  useEffect(() => { window.scrollTo(0, 0); }, [pila.length, actual.nombre]);
+
+  useEffect(() => {
+    if (!mensaje) return undefined;
+    const t = setTimeout(() => setMensaje(''), 5000);
+    return () => clearTimeout(t);
+  }, [mensaje]);
+
+  const ir = (nombre, datos = {}) => setPila((p) => [...p, { nombre, ...datos }]);
+  const atras = () => setPila((p) => (p.length > 1 ? p.slice(0, -1) : [{ nombre: 'inicio' }]));
+  const reiniciar = (nombre) => setPila([{ nombre }]);
+
+  const hoy = hoyLocal();
+
+  // Todo lo que las pantallas pueden usar.
+  const a = {
+    respuestas, consultorioId, marcadas, tomas, hoy,
+    ir, atras, reiniciar,
+    avisar: setMensaje,
+    setConsultorioId,
+    responder: (clave, valor) => setRespuestas((r) => ({ ...r, [clave]: valor })),
+    empezarBusqueda: () => { setPaso(0); setEnCurso(true); ir('pregunta', { modo: 'busqueda', paso: 0 }); },
+    seguirBusqueda: () => {
+      // Rehace el historial para que "Atrás" funcione igual que antes de cerrar la app.
+      const pantallas = BUSQUEDA.slice(0, paso + 1).map((p) => ({ nombre: 'pregunta', modo: 'busqueda', paso: p }));
+      setPila([{ nombre: 'inicio' }, ...pantallas]);
+    },
+    empezarDeNuevo: () => { setRespuestas({}); setPaso(0); setEnCurso(false); reiniciar('inicio'); },
+    empezarCita: () => ir(tieneDatosDeFicha(respuestas) ? 'miFicha' : 'tieneFicha'),
+    empezarFicha: () => ir('pregunta', { modo: 'ficha', paso: 0 }),
+    elegirConsultorio: (id) => { setConsultorioId(id); ir('fichaLista'); },
+    alternarMarcada: (clave) => setMarcadas((m) => (m.includes(clave) ? m.filter((x) => x !== clave) : [...m, clave])),
+    alternarToma: (id) => setTomas((t) => {
+      const lista = t[id] ?? [];
+      return { ...t, [id]: lista.includes(hoy) ? lista.filter((d) => d !== hoy) : [...lista, hoy] };
+    }),
+  };
+
+  return (
+    <main className="app">
+      {pantalla(actual, a, { paso, setPaso, setEnCurso })}
+      {mensaje && <div className="mensaje" role="status">{mensaje}</div>}
+    </main>
+  );
+}
+
+function pantalla(actual, a, { paso, setPaso, setEnCurso }) {
+  switch (actual.nombre) {
+    case 'inicio': return <Inicio a={a} />;
+    case 'retomar': return <Retomar a={a} paso={paso} total={PREGUNTAS.length} />;
+
+    case 'pregunta': {
+      if (actual.modo === 'cambio') {
+        return <Pregunta key={`c${actual.indice}`} a={a} indice={actual.indice} actual={actual.indice + 1} total={PREGUNTAS.length}
+          textoBoton="Guardar y volver" onSiguiente={a.atras} />;
+      }
+      const pasos = actual.modo === 'ficha' ? PREGUNTAS_FICHA : BUSQUEDA;
+      const ultimo = actual.paso === pasos.length - 1;
+      const siguiente = () => {
+        if (actual.modo === 'busqueda') {
+          if (ultimo) { setEnCurso(false); a.ir('revisa', { modo: 'busqueda' }); }
+          else { setPaso(actual.paso + 1); a.ir('pregunta', { modo: 'busqueda', paso: actual.paso + 1 }); }
+        } else if (ultimo) {
+          a.ir('miFicha');
+        } else {
+          a.ir('pregunta', { modo: 'ficha', paso: actual.paso + 1 });
+        }
+      };
+      const texto = ultimo ? (actual.modo === 'busqueda' ? 'Revisar mis respuestas' : 'Ver mi ficha') : 'Siguiente';
+      return <Pregunta key={`${actual.modo}${actual.paso}`} a={a} indice={pasos[actual.paso]} actual={actual.paso + 1} total={pasos.length}
+        textoBoton={texto} onSiguiente={siguiente} />;
+    }
+
+    case 'revisa':
+      return actual.modo === 'ficha'
+        ? <Revisa a={a} indices={[...PREGUNTAS_FICHA, 5]} textoBoton="Listo" onListo={a.atras} />
+        : <Revisa a={a} indices={BUSQUEDA} textoBoton="Ver mis opciones" onListo={() => a.ir('resultados')} />;
+    case 'resultados': return <Resultados a={a} />;
+    case 'detalle': return <Detalle a={a} id={actual.id} />;
+    case 'fichaLista': return <FichaLista a={a} />;
+
+    case 'tieneFicha': return <TieneFicha a={a} />;
+    case 'miFicha': return <MiFicha a={a} />;
+    case 'miConsultorio': return <MiConsultorio a={a} />;
+    case 'preparate': return <Preparate a={a} />;
+    case 'listo': return <Listo a={a} />;
+
+    case 'miCita': return <MiCita a={a} />;
+    case 'queDijo': return <QueDijo a={a} />;
+    case 'medicamentos': return <Medicamentos a={a} />;
+    case 'proximos': return <ProximosPasos a={a} />;
+    default: return <Inicio a={a} />;
+  }
+}
