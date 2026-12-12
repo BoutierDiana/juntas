@@ -83,10 +83,23 @@ describe('recomendar', () => {
 });
 
 describe('explicar', () => {
-  it('explica en una frase por qué lo recomienda y qué le falta', () => {
-    const r = evaluar(consultorio({ grua: false }), { examen: 'grua', doctora: 'si' });
+  it('explica con frases naturales qué tiene y qué le falta', () => {
+    const r = evaluar(consultorio({ grua: false, doctora: true }), { examen: 'grua', doctora: 'si' });
     const texto = explicar(r);
-    expect(texto).toContain('Ojo: no tiene grúa');
+    expect(texto).toContain('Te lo recomendamos porque te atiende una doctora.');
+    expect(texto).toContain('Ten en cuenta que no tiene grúa para pasarte a la camilla. Llama antes');
+  });
+
+  it('separa lo necesario de lo que suma y celebra cuando cumple todo', () => {
+    const r = evaluar(consultorio({ grua: true, doctora: true }), { examen: 'grua', doctora: 'si' });
+    expect(explicar(r)).toBe(
+      'Te lo recomendamos porque tiene grúa para pasarte a la camilla. Además, te atiende una doctora. Cumple con todo lo que nos contaste.',
+    );
+  });
+
+  it('si solo falta algo deseable lo dice con suavidad', () => {
+    const r = evaluar(consultorio({ grua: true, doctora: false }), { examen: 'grua', doctora: 'si' });
+    expect(explicar(r)).toContain('Lo único: te atiende un doctor, no una doctora.');
   });
 });
 
