@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { PREGUNTAS, PREGUNTAS_FICHA } from './datos/preguntas.js';
 import { cargar, guardar } from './logica/guardado.js';
 import { tieneDatosDeFicha } from './logica/ficha.js';
+import { listarConsultorios } from './logica/api.js';
+import { CONSULTORIOS } from './datos/consultorios-demo.js';
 import { Inicio, Retomar } from './pantallas/Inicio.jsx';
 import { Pregunta, Revisa, Resultados, Detalle, FichaLista } from './pantallas/CaminoA.jsx';
 import { TieneFicha, MiFicha, MiConsultorio, Preparate, Listo } from './pantallas/CaminoB.jsx';
@@ -24,6 +26,14 @@ export default function App() {
   const [marcadas, setMarcadas] = useState(() => cargar('preguntasConsulta', []));
   const [tomas, setTomas] = useState(() => cargar('tomas', {}));
   const [mensaje, setMensaje] = useState('');
+  // Consultorios: empiezan con los locales y se reemplazan por los de DynamoDB si la API responde.
+  const [consultorios, setConsultorios] = useState(CONSULTORIOS);
+  const [enLinea, setEnLinea] = useState(null);
+  const guardarEnLinea = useCallback((datos) => setEnLinea(datos), []);
+
+  useEffect(() => {
+    listarConsultorios().then((lista) => { if (lista?.length) setConsultorios(lista); }).catch(() => {});
+  }, []);
 
   useEffect(() => guardar('respuestas', respuestas), [respuestas]);
   useEffect(() => guardar('paso', paso), [paso]);
@@ -49,7 +59,7 @@ export default function App() {
 
   // Todo lo que las pantallas pueden usar.
   const a = {
-    respuestas, consultorioId, marcadas, tomas, hoy,
+    respuestas, consultorioId, marcadas, tomas, hoy, consultorios, enLinea, guardarEnLinea,
     ir, atras, reiniciar,
     avisar: setMensaje,
     setConsultorioId,

@@ -1,6 +1,6 @@
 import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
-import { CONSULTORIOS, NOMBRES_ZONA, CARACTERISTICAS } from '../datos/consultorios-demo.js';
+import { NOMBRES_ZONA, CARACTERISTICAS } from '../datos/consultorios-demo.js';
 import { lineasFicha, compartirFicha } from '../logica/ficha.js';
 import { FichaQR } from './CaminoA.jsx';
 
@@ -49,14 +49,14 @@ export function MiFicha({ a }) {
 }
 
 export function MiConsultorio({ a }) {
-  const consultorio = CONSULTORIOS.find((c) => c.id === a.consultorioId);
+  const consultorio = a.consultorios.find((c) => c.id === a.consultorioId);
 
   if (!consultorio) {
     return (
       <div className="pantalla">
         <Barra onAtras={a.atras} titulo="¿Dónde es tu cita?" />
         <p className="texto">Elige tu consultorio para ver qué tan accesible es.</p>
-        {CONSULTORIOS.map((c) => (
+        {a.consultorios.map((c) => (
           <button type="button" key={c.id} className="menu" onClick={() => a.setConsultorioId(c.id)}>
             <span className="opcion-icono" style={{ background: 'var(--vino)' }}><Icono nombre="pin" /></span>
             <span style={{ display: 'flex', flexDirection: 'column' }}>

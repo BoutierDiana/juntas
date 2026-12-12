@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
 import { PREGUNTAS, COLORES, buscarOpcion } from '../datos/preguntas.js';
-import { CONSULTORIOS, NOMBRES_ZONA } from '../datos/consultorios-demo.js';
+import { NOMBRES_ZONA } from '../datos/consultorios-demo.js';
 import { recomendar, evaluar, explicar } from '../logica/ranking.js';
+import { recomendarEnLinea } from '../logica/api.js';
 import { lineasFicha, textoQR, compartirFicha } from '../logica/ficha.js';
 
 // Una pregunta del quiz. Tocar una opción solo la marca; el botón de abajo confirma.
@@ -67,8 +69,24 @@ export function Revisa({ a, indices, textoBoton, onListo }) {
   );
 }
 
+// Resultados de la API para estas respuestas, si ya llegaron.
+function resultadosEnLinea(a) {
+  return a.enLinea?.clave === JSON.stringify(a.respuestas) ? a.enLinea.resultados : null;
+}
+
 export function Resultados({ a }) {
-  const resultados = recomendar(a.respuestas, CONSULTORIOS, 3);
+  // Se muestran al instante con los datos locales y luego se actualizan con la API
+  // (consultorios de DynamoDB y explicación de Bedrock). Si la API falla, quedan los locales.
+  const clave = JSON.stringify(a.respuestas);
+  const { guardarEnLinea } = a;
+  useEffect(() => {
+    let vigente = true;
+    recomendarEnLinea(JSON.parse(clave))
+      .then((resultados) => { if (vigente) guardarEnLinea({ clave, resultados }); })
+      .catch(() => {});
+    return () => { vigente = false; };
+  }, [clave, guardarEnLinea]);
+  const resultados = resultadosEnLinea(a) ?? recomendar(a.respuestas, a.consultorios, 3);
   const [primero, ...otros] = resultados;
   const algunoCumple = resultados.some((r) => r.cumpleTodo);
 
@@ -122,12 +140,14 @@ export function Acciones({ a }) {
 }
 
 export function Detalle({ a, id }) {
-  const consultorio = CONSULTORIOS.find((c) => c.id === id);
-  const resultado = evaluar(consultorio, a.respuestas);
+  const resultado = resultadosEnLinea(a)?.find((r) => r.consultorio.id === id)
+    ?? evaluar(a.consultorios.find((c) => c.id === id), a.respuestas);
+  const { consultorio } = resultado;
+  const textoPorQue = resultado.explicacion ?? explicar(resultado);
 
   return (
     <div className="pantalla">
-      <Barra onAtras={a.atras} titulo={consultorio.nombre} textoParaLeer={`${consultorio.nombre}. ${explicar(resultado)}`} />
+      <Barra onAtras={a.atras} titulo={consultorio.nombre} textoParaLeer={`${consultorio.nombre}. ${textoPorQue}`} />
       <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--gris)', marginTop: -8 }}>
         {consultorio.doctora ? 'Ginecóloga' : 'Ginecólogo'} · {NOMBRES_ZONA[consultorio.zona]}
       </p>
@@ -143,7 +163,10 @@ export function Detalle({ a, id }) {
         ))}
       </ul>
       <div className="caja-beige">
-        <b style={{ color: 'var(--vino-oscuro)' }}>¿Por qué te lo recomendamos?</b><br />{explicar(resultado)}
+        <b style={{ color: 'var(--vino-oscuro)' }}>¿Por qué te lo recomendamos?</b><br />{textoPorQue}
+        {resultado.fuenteExplicacion === 'bedrock' && (
+          <span style={{ display: 'block', marginTop: 8, fontSize: 13, color: 'var(--gris)' }}>Redactado con IA (Amazon Bedrock) a partir de los datos del consultorio.</span>
+        )}
       </div>
       <div className="abajo">
         <Acciones a={a} />
@@ -164,7 +187,7 @@ export function FichaQR({ respuestas, tamano }) {
 }
 
 export function FichaLista({ a }) {
-  const consultorio = CONSULTORIOS.find((c) => c.id === a.consultorioId);
+  const consultorio = a.consultorios.find((c) => c.id === a.consultorioId);
   return (
     <div className="pantalla centrada">
       <div className="circulo-ok"><Icono nombre="check" /></div>
