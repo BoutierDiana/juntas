@@ -60,11 +60,11 @@ export function MiConsultorio({ a }) {
           <button type="button" key={c.id} className="menu" onClick={() => a.setConsultorioId(c.id)}>
             <span className="opcion-icono" style={{ background: 'var(--vino)' }}><Icono nombre="pin" /></span>
             <span style={{ display: 'flex', flexDirection: 'column' }}>
-              {c.nombre}<small style={{ fontSize: 15, color: 'var(--gris)' }}>{NOMBRES_ZONA[c.zona]}</small>
+              {c.nombre}<small style={{ fontSize: 15, color: 'var(--gris)' }}>{c.direccion ?? NOMBRES_ZONA[c.zona]}</small>
             </span>
           </button>
         ))}
-        <p className="demo">Datos de demostración</p>
+        <p className="demo">Centros de ejemplo: los nombres son inventados.</p>
       </div>
     );
   }
@@ -81,7 +81,9 @@ export function MiConsultorio({ a }) {
             {tiene.length >= 5 ? 'Accesible' : 'Accesible en parte'}
           </span>
         </div>
-        <span style={{ fontSize: 15, color: 'var(--gris)', fontWeight: 700 }}>{NOMBRES_ZONA[consultorio.zona]}</span>
+        <span style={{ fontSize: 15, color: 'var(--gris)', fontWeight: 700 }}>
+          {NOMBRES_ZONA[consultorio.zona]}{consultorio.direccion && ` · ${consultorio.direccion}`}
+        </span>
         <b style={{ fontSize: 17, marginTop: 6 }}>¿Qué tan accesible es?</b>
         <ul className="lista" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {tiene.map(([clave, texto]) => (
@@ -94,7 +96,7 @@ export function MiConsultorio({ a }) {
       </div>
       <div className="abajo">
         <button type="button" className="boton boton-secundario"
-          onClick={() => a.avisar('Este es un consultorio de demostración: todavía no tiene dirección real.')}>
+          onClick={() => a.avisar(`Queda en ${consultorio.direccion ?? NOMBRES_ZONA[consultorio.zona]}. Pronto podrás abrirlo en el mapa.`)}>
           <Icono nombre="ubicacion" />Cómo llegar
         </button>
         <button type="button" className="boton boton-borde" onClick={() => a.setConsultorioId(null)}>Es otro consultorio</button>

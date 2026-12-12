@@ -100,6 +100,7 @@ export function Resultados({ a }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1 }}>
             <b style={{ fontSize: 20 }}>{primero.consultorio.nombre}</b>
+            {primero.consultorio.direccion && <small style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--gris)' }}>{primero.consultorio.direccion}</small>}
             <div className="porcentaje">{primero.porcentaje} % <small>compatible</small></div>
           </div>
           <Icono nombre="chevron" className="vino" />
@@ -113,6 +114,7 @@ export function Resultados({ a }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ flex: 1 }}>
               <b style={{ fontSize: 19 }}>{r.consultorio.nombre}</b>
+            {r.consultorio.direccion && <small style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--gris)' }}>{r.consultorio.direccion}</small>}
               <div className="porcentaje" style={{ fontSize: 24 }}>{r.porcentaje} % <small>compatible</small></div>
             </div>
             <Icono nombre="chevron" />
@@ -122,7 +124,7 @@ export function Resultados({ a }) {
       <p className="nota">Toca un consultorio para ver qué tiene y contactarlo.</p>
       <div className="abajo">
         <button type="button" className="boton boton-secundario" onClick={a.atras}><Icono nombre="lapiz" />Cambiar mis respuestas</button>
-        <p className="demo">Datos de demostración</p>
+        <p className="demo">Centros de ejemplo: los nombres son inventados.</p>
       </div>
     </div>
   );
@@ -150,6 +152,7 @@ export function Detalle({ a, id }) {
       <Barra onAtras={a.atras} titulo={consultorio.nombre} textoParaLeer={`${consultorio.nombre}. ${textoPorQue}`} />
       <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--gris)', marginTop: -8 }}>
         {consultorio.doctora ? 'Ginecóloga' : 'Ginecólogo'} · {NOMBRES_ZONA[consultorio.zona]}
+        {consultorio.direccion && <><br />{consultorio.direccion}</>}
       </p>
       <div className="porcentaje" style={{ fontSize: 32 }}>{resultado.porcentaje} % <small>compatible contigo</small></div>
       <ul className="lista" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
@@ -168,6 +171,7 @@ export function Detalle({ a, id }) {
           <span style={{ display: 'block', marginTop: 8, fontSize: 13, color: 'var(--gris)' }}>Redactado con IA (Amazon Bedrock) a partir de los datos del consultorio.</span>
         )}
       </div>
+      <p className="demo">Centro de ejemplo: el nombre es inventado.</p>
       <div className="abajo">
         <Acciones a={a} />
         <button type="button" className="boton boton-principal" onClick={() => a.elegirConsultorio(id)}>

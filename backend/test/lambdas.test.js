@@ -30,7 +30,7 @@ describe('POST /recomendar', () => {
     expect(res.statusCode).toBe(200);
     expect(cuerpo.resultados).toHaveLength(3);
     expect(cuerpo.resultados[0].consultorio.id).toBe('a');
-    expect(cuerpo.resultados[0].explicacion).toBe('Explicación de Consultorio A');
+    expect(cuerpo.resultados[0].explicacion).toBe('Explicación de Centro Ginecológico Florecer');
     expect(cuerpo.resultados[0].fuenteExplicacion).toBe('bedrock');
   });
 
