@@ -25,8 +25,11 @@ import { CONSULTORIOS } from '../../frontend/src/datos/consultorios-demo.js';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
 export interface JuntasStackProps extends StackProps {
-  /** Perfil de inferencia de Bedrock (prefijo "us." = los datos se procesan en EE. UU.). */
-  readonly modeloBedrock: string;
+  /**
+   * Perfil de inferencia de Bedrock (prefijo "us." = los datos se procesan en EE. UU.).
+   * Sin valor, Bedrock queda apagado: la Lambda no lo llama y no tiene permiso para usarlo.
+   */
+  readonly modeloBedrock?: string;
   /** Correo para alertas de errores y de gasto. Si no se da, no se crean avisos por correo. */
   readonly correoAlertas?: string;
   /** Límite mensual de gasto en USD para el aviso de AWS Budgets. */
@@ -86,7 +89,7 @@ export class JuntasStack extends Stack {
 
     const fnRecomendar = crearFuncion('Recomendar', 'recomendar.mjs', {
       tiempo: 15,
-      entorno: { TABLA_CONSULTORIOS: tabla.tableName, MODELO_BEDROCK: props.modeloBedrock },
+      entorno: { TABLA_CONSULTORIOS: tabla.tableName, ...(props.modeloBedrock ? { MODELO_BEDROCK: props.modeloBedrock } : {}) },
     });
     const fnConsultorios = crearFuncion('ListarConsultorios', 'consultorios.mjs', {
       entorno: { TABLA_CONSULTORIOS: tabla.tableName },
@@ -96,15 +99,17 @@ export class JuntasStack extends Stack {
     // Permisos mínimos: cada función solo puede hacer lo que necesita.
     tabla.grantReadData(fnRecomendar);
     tabla.grantReadData(fnConsultorios);
-    const nombreModelo = props.modeloBedrock.replace(/^[a-z]+\./, '');
-    fnRecomendar.addToRolePolicy(new iam.PolicyStatement({
-      actions: ['bedrock:InvokeModel'],
-      resources: [
-        `arn:${Aws.PARTITION}:bedrock:${this.region}:${this.account}:inference-profile/${props.modeloBedrock}`,
-        // El perfil "us." puede atender la petición en cualquier región de EE. UU.
-        `arn:${Aws.PARTITION}:bedrock:*::foundation-model/${nombreModelo}`,
-      ],
-    }));
+    if (props.modeloBedrock) {
+      const nombreModelo = props.modeloBedrock.replace(/^[a-z]+\./, '');
+      fnRecomendar.addToRolePolicy(new iam.PolicyStatement({
+        actions: ['bedrock:InvokeModel'],
+        resources: [
+          `arn:${Aws.PARTITION}:bedrock:${this.region}:${this.account}:inference-profile/${props.modeloBedrock}`,
+          // El perfil "us." puede atender la petición en cualquier región de EE. UU.
+          `arn:${Aws.PARTITION}:bedrock:*::foundation-model/${nombreModelo}`,
+        ],
+      }));
+    }
     fnVoz.addToRolePolicy(new iam.PolicyStatement({
       actions: ['polly:SynthesizeSpeech'],
       resources: ['*'], // SynthesizeSpeech no tiene un recurso propio que se pueda limitar
@@ -118,6 +123,8 @@ export class JuntasStack extends Stack {
         // Solo la app publicada en Amplify y el servidor local de desarrollo
         // pueden llamar a la API desde el navegador.
         allowOrigins: [
+          'https://juntas.amplify.app',
+          // App anterior (publicada a mano): se quita cuando se borre esa app.
           'https://main.d1bzt90d8qfst3.amplifyapp.com',
           'http://localhost:5173',
         ],
