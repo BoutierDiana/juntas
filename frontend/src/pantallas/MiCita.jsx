@@ -1,7 +1,9 @@
 import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
 import { CONSULTORIOS } from '../datos/consultorios-demo.js';
+import Ilustracion from '../componentes/Ilustracion.jsx';
 import { leer } from '../logica/voz.js';
+import { sumarDias, diaBoton } from '../logica/agenda.js';
 
 // La cita viene de a.cita: las indicaciones que envió la especialista o, si todavía no hay, la de ejemplo.
 function centroDe(cita) {
@@ -18,21 +20,33 @@ export function MiCita({ a }) {
   const consultorio = centroDe(cita);
   return (
     <div className="pantalla">
-      <Barra onAtras={a.atras} titulo={`Tu cita del ${cita.fecha}`} />
-      <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--gris)', marginTop: -8 }}>{consultorio.nombre}</p>
-      <button type="button" className="menu" onClick={() => a.ir('queDijo')}>
-        <span className="opcion-icono" style={{ background: 'var(--vino)' }}><Icono nombre="mensajeTexto" /></span>Qué me dijo la doctora
-      </button>
-      <button type="button" className="menu" onClick={() => a.ir('medicamentos')}>
-        <span className="opcion-icono" style={{ background: 'var(--rosa-medio)' }}><Icono nombre="pastilla" /></span>Mis medicamentos
-      </button>
-      <button type="button" className="menu" onClick={() => a.ir('proximos')}>
-        <span className="opcion-icono" style={{ background: 'var(--arena)' }}><Icono nombre="calendario" /></span>Próximos pasos
-      </button>
-      <div className="abajo">
-        <button type="button" className="boton boton-principal" onClick={() => leer(textoCompleto(cita))}>
+      <Barra onAtras={a.atras} titulo="Mi cita" />
+      <div className="hero-azul">
+        <span className="pildora-nueva">Nuevo</span>
+        <b>Tu doctora te escribió</b>
+        <span style={{ fontSize: 15, lineHeight: 1.4 }}>Cita del {cita.fecha}<br />{consultorio.nombre}</span>
+        <Ilustracion nombre="doctora" ancho={118} alto={138} />
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <Ilustracion nombre="escuchar" ancho={70} alto={60} />
+        <button type="button" className="boton boton-principal" style={{ flex: 1 }} onClick={() => leer(textoCompleto(cita))}>
           <Icono nombre="altavoz" />Escuchar todo
         </button>
+      </div>
+      <button type="button" className="menu" onClick={() => a.ir('queDijo')}>
+        <span className="opcion-icono" style={{ background: 'var(--rosa-claro)' }}><Icono nombre="mensajeTexto" /></span>
+        <span className="menu-texto">Qué me dijo la doctora<small>{cita.queDijo[0]?.texto}</small></span><Icono nombre="chevron" />
+      </button>
+      <button type="button" className="menu" onClick={() => a.ir('medicamentos')}>
+        <span className="opcion-icono" style={{ background: 'var(--azul-claro)' }}><Icono nombre="pastilla" /></span>
+        <span className="menu-texto">Mis medicamentos<small>{cita.medicamentos.length} indicados</small></span>
+        {cita.medicamentos.some((m) => m.diario) && <span className="pildora-nueva">Hoy</span>}<Icono nombre="chevron" />
+      </button>
+      <button type="button" className="menu" onClick={() => a.ir('proximos')}>
+        <span className="opcion-icono" style={{ background: 'var(--arena-claro)' }}><Icono nombre="calendario" /></span>
+        <span className="menu-texto">Próximo control<small>{cita.proximoControl.texto}</small></span><Icono nombre="chevron" />
+      </button>
+      <div className="abajo">
         {a.citaDeEjemplo && <p className="demo">Datos de ejemplo</p>}
       </div>
     </div>
@@ -46,10 +60,10 @@ export function QueDijo({ a }) {
       <Barra onAtras={a.atras} titulo="Qué me dijo la doctora" />
       <div className="tarjeta" style={{ gap: 16, padding: 20 }}>
         {cita.queDijo.map((q) => (
-          <p key={q.texto} style={{ fontSize: 22, lineHeight: 1.35, fontWeight: q.destacado ? 900 : 700, color: q.destacado ? 'var(--vino)' : 'inherit' }}>{q.texto}</p>
+          <p key={q.texto} style={{ fontSize: 22, lineHeight: 1.35, fontFamily: q.destacado ? 'var(--fuente-titulo)' : undefined, fontWeight: q.destacado ? 800 : 500, color: q.destacado ? 'var(--vino)' : 'inherit' }}>{q.texto}</p>
         ))}
       </div>
-      <div className="caja-rosa"><span><b style={{ color: 'var(--vino-oscuro)' }}>Atendida por:</b> {cita.atendidaPor}</span></div>
+      <div className="caja-azul"><Ilustracion nombre="doctora" ancho={48} alto={56} /><span><b>Atendida por:</b> {cita.atendidaPor}</span></div>
       <button type="button" className="boton boton-secundario" onClick={() => leer(cita.queDijo.map((q) => q.texto).join(' '))}>
         <Icono nombre="altavoz" />Escuchar
       </button>
@@ -71,18 +85,36 @@ export function Medicamentos({ a }) {
       {cita.medicamentos.map((m) => {
         const tomas = a.tomas[m.id] ?? [];
         const tomadaHoy = tomas.includes(a.hoy);
+        // Los últimos 7 días: un círculo lleno por cada día que la marcó.
+        const semana = Array.from({ length: 7 }, (_, i) => sumarDias(a.hoy, i - 6));
         return (
           <div key={m.id} className={`tarjeta ${m.diario ? 'tarjeta-destacada' : ''}`} style={{ padding: '16px 18px' }}>
-            <b style={{ fontSize: 23, lineHeight: 1.15 }}>{m.nombre}</b>
+            <b className="titulo-chico" style={{ fontSize: 23, lineHeight: 1.15 }}>{m.nombre}</b>
+            {m.diario && (
+              <div className="semana" role="img" aria-label={`Esta semana la tomaste ${semana.filter((d) => tomas.includes(d)).length} de 7 días`}>
+                {semana.map((d) => (
+                  <div key={d}>
+                    <i className={`${tomas.includes(d) ? 'tomada' : ''} ${d === a.hoy ? 'hoy' : ''}`}>{tomas.includes(d) && <Icono nombre="check" />}</i>
+                    {diaBoton(d).dia}
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="item"><Icono nombre="pastilla" className="arena" />{m.cantidad}</div>
             <div className="item"><Icono nombre={{ manana: 'sol', noche: 'luna', dolor: 'alerta' }[m.momento] ?? 'reloj'} className="arena" />{m.cuando}</div>
             {m.dias && <div className="item"><Icono nombre="calendario" className="arena" />Por {m.dias} días · quedan {Math.max(m.dias - tomas.length, 0)}</div>}
             {m.maximo && <div className="item"><Icono nombre="reloj" className="arena" />{m.maximo}</div>}
             {m.diario && (
               <button type="button" className="boton boton-principal" aria-pressed={tomadaHoy} onClick={() => a.alternarToma(m.id)}
-                style={tomadaHoy ? { background: 'var(--beige-2)', color: 'var(--vino-oscuro)' } : undefined}>
-                <Icono nombre="check" />{tomadaHoy ? 'Tomada hoy (tocar para deshacer)' : 'Ya la tomé hoy'}
+                style={tomadaHoy ? { background: 'var(--rosa-icono)', color: 'var(--vino)' } : undefined}>
+                <Icono nombre={tomadaHoy ? 'reiniciar' : 'check'} />{tomadaHoy ? 'Tomada hoy · deshacer' : 'Ya la tomé hoy'}
               </button>
+            )}
+            {m.diario && tomadaHoy && (
+              <div className="exito" role="status">
+                <Ilustracion nombre="mano-corazon" ancho={52} alto={50} />
+                <span><b>¡Bien hecho!</b>Puedes deshacerlo si fue un toque sin querer.</span>
+              </div>
             )}
           </div>
         );
@@ -117,8 +149,8 @@ export function ProximosPasos({ a }) {
       <Barra onAtras={a.atras} titulo="Próximos pasos" />
       <div className="tarjeta">
         <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--gris)' }}>Próximo control</span>
-        <b style={{ fontSize: 26, color: 'var(--vino)' }}>{cita.proximoControl.texto}</b>
-        <button type="button" className="boton boton-secundario" onClick={() => agregarAlCalendario(cita)}>
+        <b className="titulo" style={{ fontSize: 26 }}>{cita.proximoControl.texto}</b>
+        <button type="button" className="boton boton-borde-azul" onClick={() => agregarAlCalendario(cita)}>
           <Icono nombre="calendario" />Agregar a mi calendario
         </button>
       </div>

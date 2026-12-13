@@ -63,6 +63,11 @@ export function primerNombre(perfil) {
   return limpiarNombre(perfil?.nombre).split(' ')[0] ?? '';
 }
 
+// Iniciales para el círculo de la ficha: "Ana López Rojas" → "AL".
+export function iniciales(perfil) {
+  return limpiarNombre(perfil?.nombre).split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+}
+
 // Línea de datos para la ficha que ve la especialista.
 export function lineaDatos(perfil) {
   if (!perfilCompleto(perfil)) return null;

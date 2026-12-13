@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
+import Ilustracion from '../componentes/Ilustracion.jsx';
 import { CONSULTORIOS } from '../datos/consultorios-demo.js';
 import { DEPARTAMENTOS } from '../datos/ciudades.js';
 import { cargar, guardar } from '../logica/guardado.js';
@@ -79,7 +80,7 @@ export default function EspecialistaApp() {
   return (
     <main className="app app-especialista">
       <div className="franja" role="note">
-        <span>Vista de la especialista · En el producto real es una app aparte</span>
+        <span><b>Vista de la especialista · Demo</b><br />En el producto real es una app aparte</span>
         <a href="/" aria-label="Ir a la app de pacientes">Ir a pacientes</a>
       </div>
       {pantalla(actual, e)}
@@ -104,7 +105,8 @@ function pantalla(actual, e) {
 function Bienvenida({ e }) {
   return (
     <div className="pantalla centrada">
-      <img src="/logo.png" alt="Juntas nos cuidamos" style={{ width: 200, maxWidth: '60%', mixBlendMode: 'multiply', marginTop: 16 }} />
+      <img src="/ilustraciones/logo.webp" alt="Juntas nos cuidamos" width={200} height={76} style={{ objectFit: 'contain', marginTop: 16 }} />
+      <Ilustracion nombre="doctora" ancho={150} alto={172} />
       <h1 className="titulo">Para especialistas</h1>
       <p className="texto">Así recibe el centro las citas y las fichas de sus pacientes, y les envía sus indicaciones después de la consulta.</p>
       <p className="caja-beige" style={{ textAlign: 'left' }}>
@@ -252,12 +254,19 @@ function Agenda({ e }) {
   const delCentro = e.citas.filter((c) => !c.propia || c.consultorioId === miCentro.id);
   const grupos = agruparAgenda(delCentro, e.hoy);
   const propiaEnOtro = e.citaPedida && e.citaPedida.consultorioId !== miCentro.id;
+  const cuantas = (titulo) => grupos.find((g) => g.titulo === titulo)?.citas.length ?? 0;
+  const nuevas = delCentro.filter((c) => c.propia && c.fecha >= e.hoy && !e.atendidas[c.id]).length;
   return (
     <div className="pantalla">
       <div>
-        <p className="texto" style={{ fontWeight: 800, color: 'var(--vino-oscuro)' }}>¡Hola, {primerNombre(e.especialista)}!</p>
-        <h1 className="titulo">Agenda</h1>
-        <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--gris)' }}>{miCentro.nombre}</p>
+        <p className="saludo" style={{ fontSize: 28 }}>¡Hola, {primerNombre(e.especialista)}!</p>
+        <h1 className="titulo">Tu agenda</h1>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--gris)', marginTop: 4 }}>{miCentro.nombre}</p>
+      </div>
+      <div className="resumen-dias">
+        <div><b>{cuantas('Hoy')}</b><span>Hoy</span></div>
+        <div><b>{cuantas('Mañana')}</b><span>Mañana</span></div>
+        <div style={nuevas ? { borderColor: '#6C0820' } : undefined}><b style={nuevas ? { color: '#6C0820' } : undefined}>{nuevas}</b><span>{nuevas === 1 ? 'Nueva' : 'Nuevas'}</span></div>
       </div>
       {propiaEnOtro && (
         <div className="caja-beige">
@@ -290,10 +299,10 @@ function ViaFicha({ via }) {
 function CitaFila({ e, cita }) {
   const { paciente } = cita;
   return (
-    <button type="button" className="cita-fila" onClick={() => e.ir('paciente', { id: cita.id })}>
+    <button type="button" className={`cita-fila ${cita.propia && !e.atendidas[cita.id] ? 'nueva' : ''}`} onClick={() => e.ir('paciente', { id: cita.id })}>
       <span className="cita-hora">{cita.hora}</span>
       <span className="cita-datos">
-        <b style={{ fontSize: 19, lineHeight: 1.2 }}>
+        <b style={{ fontSize: 19, lineHeight: 1.2, fontFamily: 'var(--fuente-titulo)' }}>
           {paciente.nombre} {cita.propia && <span className="etiqueta etiqueta-nueva">Nueva</span>}
         </b>
         <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--gris)' }}>{paciente.edad} años{motivoCita(cita.respuestas) ? ` · ${motivoCita(cita.respuestas)}` : ''}</span>
@@ -317,7 +326,7 @@ function Paciente({ e, cita }) {
     <div className="pantalla">
       <Barra onAtras={e.atras} titulo="Ficha de la paciente" />
       <div className="tarjeta" style={{ gap: 4 }}>
-        <b style={{ fontSize: 22 }}>{paciente.nombre}</b>
+        <b className="titulo-chico" style={{ fontSize: 22 }}>{paciente.nombre}</b>
         <span style={{ fontSize: 17, fontWeight: 700 }}>{paciente.edad} años · CI {textoCarnet(paciente)}</span>
         <span style={{ fontSize: 16, color: 'var(--gris)', fontWeight: 700 }}>{textoDia(cita.fecha)}, {cita.hora}</span>
         <span className="etiquetas" style={{ marginTop: 6 }}><ViaFicha via={cita.via} /></span>
@@ -330,7 +339,9 @@ function Paciente({ e, cita }) {
         {lineasFicha(respuestas).map((l) => <b key={l} style={{ fontSize: 18 }}>{l}</b>)}
         {motivoCita(respuestas) && <span style={{ fontSize: 16 }}>Motivo: {motivoCita(respuestas)}</span>}
       </div>
-      <h2 className="titulo-chico">Prepara la sala</h2>
+      <h2 className="titulo-chico" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+        Prepara la sala<span className="etiqueta" aria-live="polite">{marcadas.filter((m) => lista.some((x) => x.clave === m)).length} de {lista.length} listo</span>
+      </h2>
       {lista.map(({ clave, texto }) => {
         const marcada = marcadas.includes(clave);
         return (
@@ -387,7 +398,7 @@ function Indicar({ e, cita }) {
   return (
     <div className="pantalla">
       <Barra onAtras={e.atras} titulo={`Indicaciones para ${primerNombre(cita.paciente)}`} />
-      <label htmlFor="que-dijo" style={{ fontSize: 19, fontWeight: 900 }}>¿Qué le dices?</label>
+      <label htmlFor="que-dijo" className="titulo-chico" style={{ fontSize: 19 }}>¿Qué le dices?</label>
       <p className="nota" style={{ textAlign: 'left', marginTop: -10 }}>En palabras sencillas: ella lo verá en grande y lo podrá escuchar.</p>
       <textarea id="que-dijo" className="campo" maxLength={600} value={queDijo} onChange={(ev) => setQueDijo(ev.target.value)}
         placeholder="Ej.: Tu chequeo salió bien. El resultado del Papanicolaou llega en 2 semanas." />
@@ -418,7 +429,7 @@ function Indicar({ e, cita }) {
         </fieldset>
       ))}
       {medicamentos.length < 4 && (
-        <button type="button" className="boton boton-borde" onClick={() => setMedicamentos((lista) => [...lista, { ...MEDICAMENTO_VACIO }])}>
+        <button type="button" className="boton boton-punteado" onClick={() => setMedicamentos((lista) => [...lista, { ...MEDICAMENTO_VACIO }])}>
           <Icono nombre="mas" />Agregar medicamento
         </button>
       )}

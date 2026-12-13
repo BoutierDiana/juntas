@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   nombreValido, limpiarNombre, edadValida, limpiarCarnet, carnetValido, perfilCompleto,
-  carnetTapado, primerNombre, lineaDatos, consejoPorEdad,
+  carnetTapado, primerNombre, iniciales, lineaDatos, consejoPorEdad,
 } from './perfil.js';
 import { textoQR } from './ficha.js';
 
@@ -48,5 +48,13 @@ describe('perfil', () => {
     const respuestas = { movilidad: 'silla-electrica', examen: 'grua', estribos: 'no' };
     expect(textoQR(respuestas, perfil)).toContain('Paciente: María López · 34 años · CI 1234567 SC');
     expect(textoQR(respuestas, null)).not.toContain('Paciente');
+  });
+});
+
+describe('iniciales', () => {
+  it('toma la primera letra de las dos primeras palabras', () => {
+    expect(iniciales({ nombre: 'ana lópez rojas' })).toBe('AL');
+    expect(iniciales({ nombre: 'María' })).toBe('M');
+    expect(iniciales(null)).toBe('');
   });
 });

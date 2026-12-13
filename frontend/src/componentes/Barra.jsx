@@ -12,13 +12,13 @@ export default function Barra({ onAtras, titulo, progreso, textoParaLeer }) {
       )}
       {progreso ? (
         <div className="progreso" aria-live="polite">
-          Pregunta {progreso.actual} de {progreso.total}
-          <div className="progreso-barra" aria-hidden="true">
-            <div style={{ width: `${(progreso.actual / progreso.total) * 100}%` }} />
+          {progreso.texto ?? `Pregunta ${progreso.actual} de ${progreso.total}`}
+          <div className="progreso-segmentos" aria-hidden="true">
+            {Array.from({ length: progreso.total }, (_, i) => <span key={i} className={i < progreso.actual ? 'hecho' : ''} />)}
           </div>
         </div>
       ) : (
-        <h1 className="titulo-chico" style={{ flex: 1 }}>{titulo}</h1>
+        <h1 className="titulo-chico">{titulo}</h1>
       )}
       {textoParaLeer && (
         <button type="button" className="boton-icono" onClick={() => leer(textoParaLeer)} aria-label="Escuchar en voz alta">

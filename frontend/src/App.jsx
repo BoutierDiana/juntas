@@ -4,7 +4,7 @@ import { cargar, guardar } from './logica/guardado.js';
 import { tieneDatosDeFicha } from './logica/ficha.js';
 import { listarConsultorios } from './logica/api.js';
 import { CONSULTORIOS } from './datos/consultorios-demo.js';
-import { Inicio, Retomar } from './pantallas/Inicio.jsx';
+import { Bienvenida, Inicio, Retomar } from './pantallas/Inicio.jsx';
 import { Pregunta, Revisa, Resultados, Detalle, FichaLista } from './pantallas/CaminoA.jsx';
 import { TieneFicha, MiFicha, MiConsultorio, Preparate, Listo } from './pantallas/CaminoB.jsx';
 import { MiCita, QueDijo, Medicamentos, ProximosPasos } from './pantallas/MiCita.jsx';
@@ -32,9 +32,9 @@ function hoyLocal() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Primera pantalla: el departamento (primera vez), los datos (si nunca los vio) o el inicio.
+// Primera pantalla: la bienvenida y luego el departamento (primera vez), los datos (si nunca los vio) o el inicio.
 function primeraPantalla(ciudad) {
-  if (!ciudad) return { nombre: 'ciudad', modo: 'inicio' };
+  if (!ciudad) return { nombre: 'bienvenida' };
   if (!cargar('perfil', null) && !cargar('registroVisto', false)) return { nombre: 'registro', modo: 'inicio' };
   return { nombre: cargar('enCurso', false) ? 'retomar' : 'inicio' };
 }
@@ -150,6 +150,7 @@ function AppPacientes() {
 
 function pantalla(actual, a, { paso, setPaso, setEnCurso }) {
   switch (actual.nombre) {
+    case 'bienvenida': return <Bienvenida a={a} />;
     case 'inicio': return <Inicio a={a} />;
     case 'retomar': return <Retomar a={a} paso={paso} total={PREGUNTAS.length} />;
     case 'registro': return <Registro key={`${actual.modo}${actual.campo ?? ''}`} a={a} modo={actual.modo} campo={actual.campo} />;
