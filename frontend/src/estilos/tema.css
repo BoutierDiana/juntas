@@ -105,6 +105,30 @@ h1, h2, h3, p { margin: 0; }
 .boton-secundario { background: var(--beige-2); color: var(--vino-oscuro); min-height: 64px; }
 .boton-borde { background: none; color: var(--vino); border: 3px dashed #D9B9A6; min-height: 60px; }
 
+/* Campos para escribir (Mis datos): grandes y con borde claro */
+.campo {
+  width: 100%; min-height: var(--alto-boton); border-radius: 22px; border: 3px solid var(--borde);
+  background: #fff; color: var(--tinta); font: inherit; font-size: 22px; font-weight: 700; padding: 0 18px;
+}
+.campo:focus { border-color: var(--vino); outline: none; box-shadow: 0 0 0 4px var(--rosa); }
+.contador { display: flex; align-items: center; gap: 12px; }
+.contador-boton {
+  flex: none; width: var(--alto-boton); height: var(--alto-boton); border-radius: 50%; border: 0;
+  background: var(--vino); color: #fff; display: grid; place-items: center;
+}
+.contador-boton .icono { width: 32px; height: 32px; stroke-width: 3; }
+.contador-numero { flex: 1; text-align: center; font-size: 34px; font-weight: 900; -moz-appearance: textfield; }
+.contador-numero::-webkit-inner-spin-button, .contador-numero::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.extensiones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.extension {
+  min-height: 64px; border-radius: 18px; border: 3px solid var(--borde); background: #fff; color: var(--tinta);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px;
+}
+.extension b { font-size: 19px; }
+.extension small { font-size: 12px; font-weight: 700; color: var(--gris); }
+.extension[aria-pressed="true"] { border-color: var(--vino); background: var(--rosa-claro); box-shadow: 0 0 0 3px var(--rosa); }
+.enlace { display: inline-block; margin-top: 4px; padding: 6px 0; min-height: 44px; border: 0; background: none; color: var(--vino); font-size: 16px; font-weight: 900; text-decoration: underline; }
+
 /* Botones grandes del inicio */
 .boton-grande {
   width: 100%; min-height: 112px; border-radius: 28px; border: 0; padding: 0 22px;

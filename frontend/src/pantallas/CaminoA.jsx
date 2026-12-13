@@ -7,6 +7,7 @@ import { NOMBRES_ZONA } from '../datos/consultorios-demo.js';
 import { recomendar, evaluar, explicar } from '../logica/ranking.js';
 import { recomendarEnLinea } from '../logica/api.js';
 import { lineasFicha, textoQR, compartirFicha } from '../logica/ficha.js';
+import { perfilCompleto, limpiarNombre, carnetTapado, consejoPorEdad } from '../logica/perfil.js';
 import { pedirUbicacion, zonaDesde, distanciaA, textoDistancia, desempatarPorDistancia, abrirComoLlegar } from '../logica/ubicacion.js';
 
 const AVISO_UBICACION = {
@@ -223,12 +224,34 @@ export function Detalle({ a, id }) {
   );
 }
 
-export function FichaQR({ respuestas, tamano }) {
+export function FichaQR({ respuestas, perfil, tamano }) {
   return (
     <div className="qr">
-      <QRCodeSVG value={textoQR(respuestas)} size={tamano} fgColor="#2E2026" level="M" title="Código QR de tu ficha" />
+      <QRCodeSVG value={textoQR(respuestas, perfil)} size={tamano} fgColor="#2E2026" level="M" title="Código QR de tu ficha" />
     </div>
   );
+}
+
+// Datos de la usuaria en la ficha. En pantalla el carnet va tapado; completo solo en el QR y en WhatsApp.
+export function DatosFicha({ perfil }) {
+  if (!perfilCompleto(perfil)) return null;
+  const consejo = consejoPorEdad(perfil);
+  return (
+    <>
+      <div className="tarjeta" style={{ width: '100%', textAlign: 'left', gap: 2 }}>
+        <b style={{ fontSize: 19 }}>{limpiarNombre(perfil.nombre)}</b>
+        <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--gris)' }}>{perfil.edad} años · CI {carnetTapado(perfil)}</span>
+      </div>
+      {consejo && <p className="caja-beige" style={{ width: '100%', textAlign: 'left' }}>{consejo}</p>}
+    </>
+  );
+}
+
+// Aviso antes de enviar: la ficha lleva su nombre y su carnet completos.
+export function AvisoEnvio({ perfil }) {
+  return perfilCompleto(perfil)
+    ? <p className="nota">Tu ficha lleva tu nombre y tu carnet. Envíala solo a tu consultorio.</p>
+    : null;
 }
 
 export function FichaLista({ a }) {
@@ -238,13 +261,15 @@ export function FichaLista({ a }) {
       <div className="circulo-ok"><Icono nombre="check" /></div>
       <h1 className="titulo">Tu ficha quedó lista</h1>
       <p className="texto">La armamos con tus respuestas. No tuviste que escribir nada.</p>
-      <FichaQR respuestas={a.respuestas} tamano={170} />
+      <FichaQR respuestas={a.respuestas} perfil={a.perfil} tamano={170} />
+      <DatosFicha perfil={a.perfil} />
       <div className="tarjeta" style={{ width: '100%', textAlign: 'left' }}>
         {lineasFicha(a.respuestas).map((l) => <b key={l} style={{ fontSize: 17 }}>{l}</b>)}
       </div>
       <p className="nota">Se guarda solo en tu celular. La encuentras en "Ya tengo una cita".</p>
       <div className="abajo">
-        <button type="button" className="boton boton-principal" onClick={() => compartirFicha(a.respuestas)}>
+        <AvisoEnvio perfil={a.perfil} />
+        <button type="button" className="boton boton-principal" onClick={() => compartirFicha(a.respuestas, a.perfil)}>
           <Icono nombre="mensaje" />Enviar {consultorio ? `al ${consultorio.nombre}` : 'mi ficha'}
         </button>
         <button type="button" className="boton boton-secundario" onClick={() => a.reiniciar('inicio')}>

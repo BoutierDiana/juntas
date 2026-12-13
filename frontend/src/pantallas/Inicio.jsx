@@ -1,9 +1,11 @@
 import Icono from '../componentes/Icono.jsx';
+import { primerNombre } from '../logica/perfil.js';
 
 export function Inicio({ a }) {
   return (
     <div className="pantalla">
       <img src="/logo.png" alt="Juntas nos cuidamos" style={{ width: 250, maxWidth: '75%', alignSelf: 'center', mixBlendMode: 'multiply' }} />
+      {a.perfil && <p className="texto" style={{ textAlign: 'center', fontSize: 20, fontWeight: 800, color: 'var(--vino-oscuro)', marginBottom: -8 }}>¡Hola, {primerNombre(a.perfil)}!</p>}
       <h1 className="titulo" style={{ textAlign: 'center', fontSize: 30 }}>¿Qué necesitas hoy?</h1>
       <button type="button" className="boton-grande" style={{ background: 'var(--vino)', color: '#fff' }} onClick={a.empezarBusqueda}>
         <Icono nombre="buscar" />Busco ginecóloga/o
@@ -17,6 +19,9 @@ export function Inicio({ a }) {
           <b style={{ fontSize: 17 }}>Tu doctora te envió indicaciones</b>
           <span style={{ fontSize: 15, color: 'var(--gris)' }}>Toca para verlas en grande</span>
         </span>
+      </button>
+      <button type="button" className="boton boton-secundario" onClick={() => a.ir('misDatos')}>
+        <Icono nombre="persona" />Mis datos
       </button>
       <p className="demo">Versión de demostración</p>
     </div>

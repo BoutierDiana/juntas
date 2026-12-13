@@ -2,7 +2,8 @@ import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
 import { NOMBRES_ZONA, CARACTERISTICAS } from '../datos/consultorios-demo.js';
 import { lineasFicha, compartirFicha } from '../logica/ficha.js';
-import { FichaQR } from './CaminoA.jsx';
+import { FichaQR, DatosFicha, AvisoEnvio } from './CaminoA.jsx';
+import { lineaDatos } from '../logica/perfil.js';
 import { abrirComoLlegar } from '../logica/ubicacion.js';
 
 // Si todavía no tiene ficha, la crea con 3 preguntas.
@@ -24,18 +25,22 @@ export function TieneFicha({ a }) {
 
 export function MiFicha({ a }) {
   const lineas = lineasFicha(a.respuestas);
+  const datos = lineaDatos(a.perfil);
   return (
     <div className="pantalla">
-      <Barra onAtras={a.atras} titulo={'Tu ficha "Cómo atenderme"'} textoParaLeer={`Tu ficha dice: ${lineas.join('. ')}.`} />
-      <FichaQR respuestas={a.respuestas} tamano={240} />
+      <Barra onAtras={a.atras} titulo={'Tu ficha "Cómo atenderme"'}
+        textoParaLeer={`Tu ficha dice: ${datos ? `${a.perfil.nombre}, ${a.perfil.edad} años. ` : ''}${lineas.join('. ')}.`} />
+      <FichaQR respuestas={a.respuestas} perfil={a.perfil} tamano={240} />
       <p style={{ textAlign: 'center', fontSize: 18, fontWeight: 800 }}>Presenta este código en tu consulta</p>
+      <DatosFicha perfil={a.perfil} />
       <ul className="tarjeta lista" style={{ listStyle: 'none', margin: 0 }}>
         {lineas.map((l) => (
           <li className="item" key={l}><span className="marca marca-ok"><Icono nombre="check" /></span>{l}</li>
         ))}
       </ul>
       <div className="abajo">
-        <button type="button" className="boton boton-principal" onClick={() => compartirFicha(a.respuestas)}>
+        <AvisoEnvio perfil={a.perfil} />
+        <button type="button" className="boton boton-principal" onClick={() => compartirFicha(a.respuestas, a.perfil)}>
           <Icono nombre="mensaje" />Enviar al consultorio
         </button>
         <button type="button" className="boton boton-secundario" onClick={() => a.ir('revisa', { modo: 'ficha' })}>
