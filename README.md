@@ -4,7 +4,7 @@
 
 Proyecto para el **Hackathon AWS desde Cero** de Código Facilito y AWS, diciembre de 2026.
 
-🌐 **Demo:** https://juntas.amplify.app · en [Cochabamba](https://juntas.amplify.app/?ciudad=cbba) · en [La Paz](https://juntas.amplify.app/?ciudad=lpz)
+🌐 **Demo:** https://juntas.amplify.app 
 🎥 **Video:** https://
 
 > Los consultorios de la demo son **datos de ejemplo**, no son consultorios reales.
