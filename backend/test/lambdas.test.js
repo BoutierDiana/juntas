@@ -49,6 +49,18 @@ describe('POST /recomendar', () => {
     log.mockRestore(); err.mockRestore();
   });
 
+  it('con Bedrock apagado usa la frase con reglas sin registrar errores', async () => {
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const manejador = crearRecomendar({ leerConsultorios: async () => CONSULTORIOS, redactar: null });
+    const res = await manejador(peticion({ respuestas }));
+    const cuerpo = JSON.parse(res.body);
+    expect(res.statusCode).toBe(200);
+    expect(cuerpo.resultados).toHaveLength(3);
+    expect(cuerpo.resultados.every((r) => r.fuenteExplicacion === 'reglas' && r.explicacion)).toBe(true);
+    expect(errores).not.toHaveBeenCalled();
+    errores.mockRestore();
+  });
+
   it('rechaza respuestas inventadas o JSON roto', async () => {
     const manejador = crearRecomendar({ leerConsultorios: async () => CONSULTORIOS, redactar: async () => null });
     expect((await manejador(peticion({ respuestas: { zona: 'luna' } }))).statusCode).toBe(400);
