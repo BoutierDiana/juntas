@@ -38,6 +38,7 @@ Funciona como un **quiz de botones grandes**: una pregunta por pantalla, sin tie
 
 ```mermaid
 flowchart TD
+    D[Primera vez: Mis datos<br/>nombre, edad y carnet] --> I
     I[¿Qué necesitas hoy?] --> A[Busco ginecóloga]
     I --> B[Ya tengo una cita]
     I --> M[Mi cita: indicaciones de la doctora]
@@ -49,6 +50,10 @@ flowchart TD
     F --> C[Revisar mi consultorio]
     C --> PREP[Preguntas para llevar a la consulta]
 ```
+
+### Mis datos
+
+La primera vez que abre la app, le pide **una sola vez** su nombre (escrito o dictado con la voz), su edad (con botones − y +) y su carnet de identidad con la extensión del departamento. Se guardan como su perfil y van en su ficha, para que la especialista tenga sus datos completos y tome en cuenta su edad. Puede cambiarlos o borrarlos cuando quiera desde **"Mis datos"**, o dejarlos para después con "Ahora no".
 
 ### Busco ginecóloga
 
@@ -85,7 +90,8 @@ Diseñada para manos con poca fuerza o precisión:
 - **Un solo toque.** Nada pide deslizar, mantener presionado ni tocar dos veces.
 - **Tocar solo marca la opción.** El botón "Siguiente" confirma, así un toque accidental no la hace avanzar.
 - **Sin tiempo límite**, y con un botón **Escuchar** para oír cada pantalla (voz de Amazon Polly).
-- **Corregir es fácil:** puede revisar y cambiar sus respuestas, retomar donde quedó si se cerró la app y editar su ficha.
+- **Corregir es fácil:** puede revisar y cambiar sus respuestas y sus datos, retomar donde quedó si se cerró la app y editar su ficha.
+- **Escribir lo menos posible:** el nombre se puede dictar con la voz y la edad se elige con botones grandes.
 - **Botones estándar**, que funcionan con el acceso por voz y por pulsador del celular.
 
 ## Instálala en tu celular
@@ -128,8 +134,10 @@ La elección de consultorios y su explicación se hacen con **reglas claras**, n
 
 ## Privacidad
 
-- No hace falta registrarse y la app no pide nombres.
-- Las respuestas, la ficha y los datos de la cita se guardan **solo en el celular** de la usuaria.
+- No hay cuentas ni contraseñas. "Mis datos" (nombre, edad y carnet) se guardan **solo en el celular** de la usuaria y nunca se envían a la API.
+- Esos datos solo salen del celular cuando **ella** envía su ficha a su consultorio (por WhatsApp o mostrando el QR). Antes de enviar, la app se lo recuerda.
+- En pantalla el carnet se ve tapado (`•••• 567 SC`), con un botón para mostrarlo. Puede borrar sus datos cuando quiera.
+- Las respuestas, la ficha y los datos de la cita también se guardan **solo en el celular**.
 - A la API solo viajan las 6 respuestas del quiz, validadas contra una lista de valores permitidos.
 - La ubicación exacta se usa **solo en el celular** para calcular la zona y las distancias: no se guarda ni se envía a la API.
 - Los registros de AWS no guardan datos de salud ni direcciones IP.

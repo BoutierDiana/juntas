@@ -8,6 +8,7 @@ import { Inicio, Retomar } from './pantallas/Inicio.jsx';
 import { Pregunta, Revisa, Resultados, Detalle, FichaLista } from './pantallas/CaminoA.jsx';
 import { TieneFicha, MiFicha, MiConsultorio, Preparate, Listo } from './pantallas/CaminoB.jsx';
 import { MiCita, QueDijo, Medicamentos, ProximosPasos } from './pantallas/MiCita.jsx';
+import { Registro, MisDatos } from './pantallas/Registro.jsx';
 
 const BUSQUEDA = PREGUNTAS.map((_, i) => i);
 
@@ -17,8 +18,16 @@ function hoyLocal() {
 }
 
 export default function App() {
+  // Perfil de la usuaria (nombre, edad, carnet): solo en este celular.
+  const [perfil, setPerfil] = useState(() => cargar('perfil', null));
+  // Se pide una sola vez, al primer inicio. Si dijo "Ahora no", no se vuelve a pedir.
+  const [registroVisto, setRegistroVisto] = useState(() => cargar('registroVisto', false));
   // Historial de pantallas: "Atrás" quita la última.
-  const [pila, setPila] = useState(() => [{ nombre: cargar('enCurso', false) ? 'retomar' : 'inicio' }]);
+  const [pila, setPila] = useState(() => [
+    !cargar('perfil', null) && !cargar('registroVisto', false)
+      ? { nombre: 'registro', modo: 'inicio' }
+      : { nombre: cargar('enCurso', false) ? 'retomar' : 'inicio' },
+  ]);
   const [respuestas, setRespuestas] = useState(() => cargar('respuestas', {}));
   const [paso, setPaso] = useState(() => cargar('paso', 0));
   const [enCurso, setEnCurso] = useState(() => cargar('enCurso', false));
@@ -43,6 +52,8 @@ export default function App() {
   useEffect(() => guardar('consultorio', consultorioId), [consultorioId]);
   useEffect(() => guardar('preguntasConsulta', marcadas), [marcadas]);
   useEffect(() => guardar('tomas', tomas), [tomas]);
+  useEffect(() => guardar('perfil', perfil), [perfil]);
+  useEffect(() => guardar('registroVisto', registroVisto), [registroVisto]);
 
   const actual = pila[pila.length - 1];
   useEffect(() => { window.scrollTo(0, 0); }, [pila.length, actual.nombre]);
@@ -61,9 +72,13 @@ export default function App() {
 
   // Todo lo que las pantallas pueden usar.
   const a = {
-    respuestas, consultorioId, marcadas, tomas, hoy, consultorios, enLinea, guardarEnLinea, ubicacion, setUbicacion,
+    respuestas, consultorioId, marcadas, tomas, hoy, consultorios, enLinea, guardarEnLinea, ubicacion, setUbicacion, perfil,
     ir, atras, reiniciar,
     avisar: setMensaje,
+    guardarPerfil: (datos) => { setPerfil(datos); setRegistroVisto(true); },
+    borrarPerfil: () => setPerfil(null),
+    omitirRegistro: () => { setRegistroVisto(true); reiniciar(enCurso ? 'retomar' : 'inicio'); },
+    terminarRegistro: () => reiniciar(enCurso ? 'retomar' : 'inicio'),
     setConsultorioId,
     responder: (clave, valor) => setRespuestas((r) => ({ ...r, [clave]: valor })),
     empezarBusqueda: () => { setPaso(0); setEnCurso(true); ir('pregunta', { modo: 'busqueda', paso: 0 }); },
@@ -95,6 +110,8 @@ function pantalla(actual, a, { paso, setPaso, setEnCurso }) {
   switch (actual.nombre) {
     case 'inicio': return <Inicio a={a} />;
     case 'retomar': return <Retomar a={a} paso={paso} total={PREGUNTAS.length} />;
+    case 'registro': return <Registro key={`${actual.modo}${actual.campo ?? ''}`} a={a} modo={actual.modo} campo={actual.campo} />;
+    case 'misDatos': return <MisDatos a={a} />;
 
     case 'pregunta': {
       if (actual.modo === 'cambio') {
