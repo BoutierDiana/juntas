@@ -62,7 +62,7 @@ export function MiConsultorio({ a }) {
       <div className="pantalla">
         <Barra onAtras={a.atras} titulo="¿Dónde es tu cita?" />
         <p className="texto">Elige tu consultorio para ver qué tan accesible es.</p>
-        {a.consultorios.map((c) => (
+        {a.consultoriosCiudad.map((c) => (
           <button type="button" key={c.id} className="menu" onClick={() => a.setConsultorioId(c.id)}>
             <span className="opcion-icono" style={{ background: 'var(--vino)' }}><Icono nombre="pin" /></span>
             <span style={{ display: 'flex', flexDirection: 'column' }}>

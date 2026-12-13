@@ -1,5 +1,14 @@
 // Utilidades que comparten las Lambdas.
 import { PREGUNTAS } from '../../frontend/src/datos/preguntas.js';
+import { CIUDADES_DISPONIBLES } from '../../frontend/src/datos/ciudades.js';
+
+// Índice de DynamoDB que busca los centros de un departamento.
+export const INDICE_CIUDAD = 'porCiudad';
+
+// Solo acepta departamentos que tienen centros (ver frontend/src/datos/ciudades.js).
+export function validarCiudad(ciudad) {
+  return CIUDADES_DISPONIBLES.includes(ciudad) ? ciudad : null;
+}
 
 // Respuesta en el formato que espera API Gateway (HTTP API).
 export function responder(estado, cuerpo) {

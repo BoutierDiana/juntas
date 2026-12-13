@@ -22,14 +22,15 @@ async function pedir(ruta, opciones = {}, esperaMs = 8000) {
   }
 }
 
-// Solo se envían las 6 respuestas. Nunca el nombre ni otros datos.
-export async function recomendarEnLinea(respuestas) {
-  const datos = await pedir('/recomendar', { method: 'POST', body: JSON.stringify({ respuestas }) });
+// Solo se envían las 6 respuestas y el departamento. Nunca el nombre ni otros datos.
+export async function recomendarEnLinea(respuestas, ciudad) {
+  const datos = await pedir('/recomendar', { method: 'POST', body: JSON.stringify({ respuestas, ciudad }) });
   return datos.resultados;
 }
 
-export async function listarConsultorios() {
-  const datos = await pedir('/consultorios');
+// Solo los centros de un departamento (DynamoDB los busca con el índice "porCiudad").
+export async function listarConsultorios(ciudad) {
+  const datos = await pedir(`/consultorios?ciudad=${encodeURIComponent(ciudad)}`);
   return datos.consultorios;
 }
 

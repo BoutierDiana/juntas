@@ -8,7 +8,8 @@ import { recomendar, evaluar, explicar } from '../logica/ranking.js';
 import { recomendarEnLinea } from '../logica/api.js';
 import { lineasFicha, textoQR, compartirFicha } from '../logica/ficha.js';
 import { perfilCompleto, limpiarNombre, carnetTapado, consejoPorEdad } from '../logica/perfil.js';
-import { pedirUbicacion, zonaDesde, distanciaA, textoDistancia, desempatarPorDistancia, abrirComoLlegar } from '../logica/ubicacion.js';
+import { buscarDepartamento } from '../datos/ciudades.js';
+import { pedirUbicacion, zonaDesde, ciudadDesde, distanciaA, textoDistancia, desempatarPorDistancia, abrirComoLlegar } from '../logica/ubicacion.js';
 
 const AVISO_UBICACION = {
   denegado: 'No diste permiso para usar tu ubicación. Elige tu zona con los botones de arriba.',
@@ -23,10 +24,13 @@ function BotonUbicacion({ a }) {
     setBuscando(true);
     try {
       const posicion = await pedirUbicacion();
-      const zona = zonaDesde(posicion);
+      const zona = zonaDesde(posicion, a.ciudad);
       if (!zona) {
         a.setUbicacion(null);
-        a.avisar('Estás fuera de Santa Cruz. En esta demo los centros son de Santa Cruz: elige una zona con los botones.');
+        const otra = ciudadDesde(posicion);
+        a.avisar(otra?.disponible
+          ? `Parece que estás en ${otra.nombre}. Para ver sus centros, cambia tu departamento en el inicio.`
+          : `Estás fuera de ${buscarDepartamento(a.ciudad).ciudad}. Elige una zona con los botones.`);
       } else {
         a.setUbicacion(posicion);
         a.responder('zona', zona);
@@ -108,24 +112,28 @@ export function Revisa({ a, indices, textoBoton, onListo }) {
   );
 }
 
-// Resultados de la API para estas respuestas, si ya llegaron.
+// Resultados de la API para estas respuestas y este departamento, si ya llegaron.
 function resultadosEnLinea(a) {
-  return a.enLinea?.clave === JSON.stringify(a.respuestas) ? a.enLinea.resultados : null;
+  return a.enLinea?.clave === JSON.stringify({ respuestas: a.respuestas, ciudad: a.ciudad }) ? a.enLinea.resultados : null;
 }
 
 export function Resultados({ a }) {
   // Se muestran al instante con los datos locales y luego se actualizan con la API
   // (consultorios de DynamoDB y explicación de Bedrock). Si la API falla, quedan los locales.
-  const clave = JSON.stringify(a.respuestas);
+  const clave = JSON.stringify({ respuestas: a.respuestas, ciudad: a.ciudad });
   const { guardarEnLinea } = a;
   useEffect(() => {
     let vigente = true;
-    recomendarEnLinea(JSON.parse(clave))
-      .then((resultados) => { if (vigente) guardarEnLinea({ clave, resultados }); })
+    const { respuestas, ciudad } = JSON.parse(clave);
+    recomendarEnLinea(respuestas, ciudad)
+      .then((resultados) => {
+        // Solo se usan si son de su departamento (una API vieja podría devolver otra ciudad).
+        if (vigente && resultados?.length && resultados.every((r) => r.consultorio.ciudadId === ciudad)) guardarEnLinea({ clave, resultados });
+      })
       .catch(() => {});
     return () => { vigente = false; };
   }, [clave, guardarEnLinea]);
-  const resultados = desempatarPorDistancia(resultadosEnLinea(a) ?? recomendar(a.respuestas, a.consultorios, 3), a.ubicacion);
+  const resultados = desempatarPorDistancia(resultadosEnLinea(a) ?? recomendar(a.respuestas, a.consultoriosCiudad, 3), a.ubicacion);
   const [primero, ...otros] = resultados;
   const algunoCumple = resultados.some((r) => r.cumpleTodo);
 

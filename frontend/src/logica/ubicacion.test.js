@@ -10,7 +10,7 @@ describe('ubicación', () => {
   });
 
   it('la zona calculada de cada centro es la zona que tiene en los datos', () => {
-    for (const c of CONSULTORIOS) expect(zonaDesde(c), c.nombre).toBe(c.zona);
+    for (const c of CONSULTORIOS) expect(zonaDesde(c, c.ciudadId), c.nombre).toBe(c.zona);
   });
 
   it('fuera de Santa Cruz no inventa una zona', () => {
@@ -35,5 +35,21 @@ describe('ubicación', () => {
   it('arma el enlace de Google Maps con las coordenadas del centro', () => {
     expect(enlaceComoLlegar({ lat: -17.752, lng: -63.1785 }))
       .toBe('https://www.google.com/maps/dir/?api=1&destination=-17.752%2C-63.1785');
+  });
+});
+
+describe('otras ciudades', () => {
+  it('detecta la ciudad por la ubicación', async () => {
+    const { ciudadDesde } = await import('./ubicacion.js');
+    expect(ciudadDesde({ lat: -17.39, lng: -66.16 })?.id).toBe('cbba');
+    expect(ciudadDesde({ lat: -16.5, lng: -68.13 })?.id).toBe('lpz');
+    expect(ciudadDesde({ lat: -17.97, lng: -67.11 })?.id).toBe('oru');
+    expect(ciudadDesde({ lat: -10, lng: -60 })).toBeNull();
+  });
+
+  it('calcula la zona desde la plaza de cada ciudad', async () => {
+    const { zonaDesde } = await import('./ubicacion.js');
+    expect(zonaDesde({ lat: -17.39, lng: -66.16 }, 'cbba')).toBe('centro');
+    expect(zonaDesde({ lat: -17.39, lng: -66.16 }, 'scz')).toBeNull();
   });
 });

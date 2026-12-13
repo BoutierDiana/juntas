@@ -129,6 +129,18 @@ h1, h2, h3, p { margin: 0; }
 .extension[aria-pressed="true"] { border-color: var(--vino); background: var(--rosa-claro); box-shadow: 0 0 0 3px var(--rosa); }
 .enlace { display: inline-block; margin-top: 4px; padding: 6px 0; min-height: 44px; border: 0; background: none; color: var(--vino); font-size: 16px; font-weight: 900; text-decoration: underline; }
 
+/* Elegir departamento: 3 con centros y 6 "Próximamente" */
+.departamentos .extension { min-height: 72px; }
+.departamentos .extension b { font-size: 16px; line-height: 1.15; }
+.extension.pronto { border-style: dashed; background: transparent; color: var(--gris); }
+.extension.pronto small { color: var(--arena); font-weight: 800; }
+.ciudad-actual {
+  align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px;
+  border: 0; border-radius: 22px; background: var(--rosa-icono); color: var(--vino-oscuro); font: inherit; font-size: 16px; font-weight: 800;
+}
+.ciudad-actual .icono { width: 20px; height: 20px; }
+.ciudad-actual span { text-decoration: underline; color: var(--vino); margin-left: 4px; }
+
 /* Pedir cita: los 5 días hábiles en una fila */
 .dias { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .dias .extension b { font-size: 24px; }
@@ -232,6 +244,7 @@ textarea.campo { min-height: 140px; padding: 14px 16px; font-size: 19px; line-he
   width: min(440px, calc(100% - 32px)); background: var(--tinta); color: #fff;
   border-radius: 20px; padding: 16px 18px; font-size: 17px; font-weight: 700; line-height: 1.35;
   box-shadow: 0 12px 30px rgba(0, 0, 0, .25); z-index: 10;
+  pointer-events: none; /* el aviso no tapa los botones: el toque pasa al botón de abajo */
 }
 
 @media (prefers-reduced-motion: no-preference) {

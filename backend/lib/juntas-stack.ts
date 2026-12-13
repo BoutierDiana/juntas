@@ -43,8 +43,11 @@ export class JuntasStack extends Stack {
     // ---------- 02 Persistencia: DynamoDB ----------
     // Pago por uso: sin visitas no cobra por lectura. Se borra con `destroy` porque
     // solo tiene datos de demostración que se vuelven a cargar solos.
+    // Índice "porCiudad": cada departamento lee solo sus centros (Query, no Scan).
+    // Se agrega sin borrar ni volver a crear la tabla.
     const tabla = new dynamodb.TableV2(this, 'Consultorios', {
       partitionKey: { name: 'id', type: dynamodb.AttributeType.STRING },
+      globalSecondaryIndexes: [{ indexName: 'porCiudad', partitionKey: { name: 'ciudadId', type: dynamodb.AttributeType.STRING } }],
       billing: dynamodb.Billing.onDemand(),
       removalPolicy: RemovalPolicy.DESTROY,
     });
