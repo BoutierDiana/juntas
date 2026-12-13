@@ -74,13 +74,16 @@ export function crearManejador({ leerConsultorios, redactar }) {
     }
 
     const resultados = recomendar(respuestas, consultorios, 3);
+    // Sin "redactar", Bedrock está apagado: se usa la frase con reglas sin intentarlo.
     let textos = null;
-    try {
-      textos = await redactar(resultados);
-    } catch (error) {
-      registrarError('bedrock', error);
+    if (redactar) {
+      try {
+        textos = await redactar(resultados);
+      } catch (error) {
+        registrarError('bedrock', error);
+      }
+      if (!textos) contarPlanB();
     }
-    if (!textos) contarPlanB();
 
     return responder(200, {
       resultados: resultados.map((r, i) => ({
@@ -108,5 +111,8 @@ async function leerConsultoriosDeDynamo() {
 
 export const handler = crearManejador({
   leerConsultorios: leerConsultoriosDeDynamo,
-  redactar: (resultados) => redactarConBedrock(bedrock, process.env.MODELO_BEDROCK, resultados),
+  // Bedrock solo se usa si el despliegue indicó un modelo (ver bin/juntas.ts).
+  redactar: process.env.MODELO_BEDROCK
+    ? (resultados) => redactarConBedrock(bedrock, process.env.MODELO_BEDROCK, resultados)
+    : null,
 });
