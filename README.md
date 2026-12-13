@@ -49,6 +49,10 @@ flowchart TD
     B --> F
     F --> C[Revisar mi consultorio]
     C --> PREP[Preguntas para llevar a la consulta]
+    F --> PC[Pedir cita: día y hora]
+    PC -.->|vista de la especialista| AG[Agenda del centro]
+    AG -.-> IND[Indicaciones después de la cita]
+    IND -.-> M
 ```
 
 ### Mis datos
@@ -78,9 +82,25 @@ Si toca **"Usar mi ubicación"**, la app marca su zona sola, le muestra a qué d
 - Le dice qué tan accesible es su consultorio.
 - Le da una lista de preguntas para la consulta (anticonceptivos, riesgo de coágulos, embarazo, vida sexual), temas que muchos médicos no tocan con mujeres con discapacidad.
 
+### Pedir cita
+
+Desde su ficha puede **pedir cita** en el centro que eligió: toca el día (los próximos 5 días hábiles) y la hora. Su ficha y "Mis datos" llegan con la cita, así el centro prepara la sala antes de que ella llegue.
+
 ### Mi cita
 
-Muestra en letra grande y con íconos lo que dijo la doctora, los medicamentos y el próximo control. Se puede **escuchar en voz alta**. En la demo usa una cita de ejemplo.
+Muestra en letra grande y con íconos lo que dijo la doctora, los medicamentos y el próximo control. Se puede **escuchar en voz alta**. Muestra las indicaciones que le envió la especialista; mientras no haya ninguna, muestra una cita de ejemplo.
+
+### Vista de la especialista (solo demo)
+
+> **No es parte de la app de pacientes.** En el producto real sería una app aparte para los centros, con inicio de sesión. La agregamos para que el jurado vea el circuito completo: [juntas.amplify.app/?vista=especialista](https://juntas.amplify.app/?vista=especialista).
+
+- Tiene **otro color** y una franja arriba que dice "Vista de la especialista · En el producto real es una app aparte".
+- La primera vez pide sus datos: **nombre, edad, carnet de identidad y dónde trabaja** (uno de los centros).
+- **Agenda** de Hoy, Mañana y Próximos días: hora, nombre, edad, motivo, necesidades ("Silla eléctrica · Grúa · Sin estribos") y si la ficha llegó por la app o por WhatsApp. Trae 4 pacientes de ejemplo, con nombres y carnets inventados, y la cita que pidas como paciente, marcada como **Nueva**.
+- **Ficha de la paciente** con sus datos completos y una lista **"Prepara la sala"** que se arma sola según sus necesidades (grúa, camilla que baja, sin estribos, apoyo para las piernas…).
+- **Enviar indicaciones:** qué encontró (escrito o dictado), medicamentos (nombre, cantidad, cuándo y por cuántos días) y el próximo control. Llegan a "Mi cita" de la paciente.
+
+**Cómo probar el circuito:** como paciente, haz el quiz, elige un centro y toca **Pedir cita**. Luego, al pie del inicio, toca **"Demo: ver el lado de la especialista"**, regístrate como especialista, abre la cita **Nueva** y envía las indicaciones. Vuelve a la app de pacientes y abre **"Mi cita"**.
 
 ## Accesibilidad
 
@@ -138,6 +158,7 @@ La elección de consultorios y su explicación se hacen con **reglas claras**, n
 - Esos datos solo salen del celular cuando **ella** envía su ficha a su consultorio (por WhatsApp o mostrando el QR). Antes de enviar, la app se lo recuerda.
 - En pantalla el carnet se ve tapado (`•••• 567 SC`), con un botón para mostrarlo. Puede borrar sus datos cuando quiera.
 - Las respuestas, la ficha y los datos de la cita también se guardan **solo en el celular**.
+- **Vista de la especialista (demo):** la paciente y la especialista comparten el mismo celular, y las citas e indicaciones se guardan solo ahí. A propósito **no** las guardamos en AWS: sin inicio de sesión, cualquiera que conozca la dirección de la API podría leer nombres y carnets.
 - A la API solo viajan las 6 respuestas del quiz, validadas contra una lista de valores permitidos.
 - La ubicación exacta se usa **solo en el celular** para calcular la zona y las distancias: no se guarda ni se envía a la API.
 - Los registros de AWS no guardan datos de salud ni direcciones IP.
@@ -173,7 +194,7 @@ Para borrar todo lo creado en AWS: `cd backend && npx cdk destroy`.
 frontend/   App web (React + Vite), PWA
   src/datos/      Preguntas y consultorios de ejemplo
   src/logica/     Ranking, ficha, voz y conexión con la API
-  src/pantallas/  Pantallas de cada camino
+  src/pantallas/  Pantallas de cada camino y vista de la especialista (demo)
 backend/    Infraestructura y funciones (AWS CDK + Lambda)
   lib/            Definición de la infraestructura
   lambda/         Código de las funciones
@@ -187,7 +208,8 @@ backend/    Infraestructura y funciones (AWS CDK + Lambda)
 
 ## Lo que sigue
 
-- Que la doctora escanee el QR y envíe las indicaciones de la cita a la paciente.
+- **App para especialistas de verdad:** inicio de sesión con **Amazon Cognito**, citas e indicaciones en **DynamoDB** (cada centro ve solo sus citas) y aviso a la paciente cuando llegan sus indicaciones. Al registrarse, la especialista también daría su **matrícula profesional** para verificar que es médica.
+- Que la especialista escanee el QR de la ficha con la cámara.
 - Una página para que los consultorios registren su accesibilidad.
 - Reseñas de las propias usuarias.
 - Responder solo con la voz.

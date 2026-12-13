@@ -82,7 +82,7 @@ export function Registro({ a, modo, campo }) {
   );
 }
 
-function PasoNombre({ borrador, cambiar, avisar }) {
+export function PasoNombre({ borrador, cambiar, avisar }) {
   const [escuchando, setEscuchando] = useState(false);
   const usarVoz = async () => {
     setEscuchando(true);
@@ -108,15 +108,15 @@ function PasoNombre({ borrador, cambiar, avisar }) {
   );
 }
 
-function PasoEdad({ borrador, cambiar }) {
-  const poner = (edad) => cambiar({ edad: Math.min(EDAD_MAXIMA, Math.max(EDAD_MINIMA, edad)) });
+export function PasoEdad({ borrador, cambiar, minimo = EDAD_MINIMA }) {
+  const poner = (edad) => cambiar({ edad: Math.min(EDAD_MAXIMA, Math.max(minimo, edad)) });
   return (
     <>
       <h1 className="titulo" id="titulo-edad">¿Cuántos años tienes?</h1>
       <p className="texto">Usa los botones o escribe el número.</p>
       <div className="contador" role="group" aria-labelledby="titulo-edad">
         <button type="button" className="contador-boton" onClick={() => poner(borrador.edad - 1)} aria-label="Un año menos"><Icono nombre="linea" /></button>
-        <input className="campo contador-numero" type="number" inputMode="numeric" min={EDAD_MINIMA} max={EDAD_MAXIMA}
+        <input className="campo contador-numero" type="number" inputMode="numeric" min={minimo} max={EDAD_MAXIMA}
           aria-label="Edad en años" value={borrador.edad}
           onChange={(e) => cambiar({ edad: Number.parseInt(e.target.value, 10) || 0 })} onBlur={() => poner(borrador.edad || EDAD_INICIAL)} />
         <button type="button" className="contador-boton" onClick={() => poner(borrador.edad + 1)} aria-label="Un año más"><Icono nombre="mas" /></button>
@@ -126,7 +126,7 @@ function PasoEdad({ borrador, cambiar }) {
   );
 }
 
-function PasoCarnet({ borrador, cambiar }) {
+export function PasoCarnet({ borrador, cambiar }) {
   return (
     <>
       <h1 className="titulo"><label htmlFor="carnet">¿Cuál es tu carnet de identidad?</label></h1>
@@ -145,7 +145,7 @@ function PasoCarnet({ borrador, cambiar }) {
   );
 }
 
-function FilaDato({ etiqueta, valor, onCambiar, extra }) {
+export function FilaDato({ etiqueta, valor, onCambiar, extra }) {
   return (
     <div className="fila-revisa">
       <span>{etiqueta}<b>{valor}</b>{extra}</span>

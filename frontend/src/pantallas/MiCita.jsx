@@ -1,18 +1,21 @@
 import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
-import { CITA_DEMO } from '../datos/cita-demo.js';
 import { CONSULTORIOS } from '../datos/consultorios-demo.js';
 import { leer } from '../logica/voz.js';
 
-const cita = CITA_DEMO;
-const consultorio = CONSULTORIOS.find((c) => c.id === cita.consultorioId);
+// La cita viene de a.cita: las indicaciones que envió la especialista o, si todavía no hay, la de ejemplo.
+function centroDe(cita) {
+  return CONSULTORIOS.find((c) => c.id === cita.consultorioId);
+}
 
-function textoCompleto() {
+function textoCompleto(cita) {
   const meds = cita.medicamentos.map((m) => `${m.nombre}: ${m.cantidad}, ${m.cuando}.`).join(' ');
   return `${cita.queDijo.map((q) => q.texto).join(' ')} Tus medicamentos: ${meds} Próximo control: ${cita.proximoControl.texto}.`;
 }
 
 export function MiCita({ a }) {
+  const { cita } = a;
+  const consultorio = centroDe(cita);
   return (
     <div className="pantalla">
       <Barra onAtras={a.atras} titulo={`Tu cita del ${cita.fecha}`} />
@@ -27,16 +30,17 @@ export function MiCita({ a }) {
         <span className="opcion-icono" style={{ background: 'var(--arena)' }}><Icono nombre="calendario" /></span>Próximos pasos
       </button>
       <div className="abajo">
-        <button type="button" className="boton boton-principal" onClick={() => leer(textoCompleto())}>
+        <button type="button" className="boton boton-principal" onClick={() => leer(textoCompleto(cita))}>
           <Icono nombre="altavoz" />Escuchar todo
         </button>
-        <p className="demo">Datos de ejemplo</p>
+        {a.citaDeEjemplo && <p className="demo">Datos de ejemplo</p>}
       </div>
     </div>
   );
 }
 
 export function QueDijo({ a }) {
+  const { cita } = a;
   return (
     <div className="pantalla">
       <Barra onAtras={a.atras} titulo="Qué me dijo la doctora" />
@@ -59,6 +63,7 @@ export function QueDijo({ a }) {
 }
 
 export function Medicamentos({ a }) {
+  const { cita } = a;
   return (
     <div className="pantalla">
       <Barra onAtras={a.atras} titulo="Mis medicamentos"
@@ -70,7 +75,7 @@ export function Medicamentos({ a }) {
           <div key={m.id} className={`tarjeta ${m.diario ? 'tarjeta-destacada' : ''}`} style={{ padding: '16px 18px' }}>
             <b style={{ fontSize: 23, lineHeight: 1.15 }}>{m.nombre}</b>
             <div className="item"><Icono nombre="pastilla" className="arena" />{m.cantidad}</div>
-            <div className="item"><Icono nombre={m.momento === 'manana' ? 'sol' : m.momento === 'noche' ? 'luna' : 'alerta'} className="arena" />{m.cuando}</div>
+            <div className="item"><Icono nombre={{ manana: 'sol', noche: 'luna', dolor: 'alerta' }[m.momento] ?? 'reloj'} className="arena" />{m.cuando}</div>
             {m.dias && <div className="item"><Icono nombre="calendario" className="arena" />Por {m.dias} días · quedan {Math.max(m.dias - tomas.length, 0)}</div>}
             {m.maximo && <div className="item"><Icono nombre="reloj" className="arena" />{m.maximo}</div>}
             {m.diario && (
@@ -82,13 +87,15 @@ export function Medicamentos({ a }) {
           </div>
         );
       })}
-      <p className="demo">Datos de ejemplo</p>
+      {cita.medicamentos.length === 0 && <p className="texto">No te indicó medicamentos.</p>}
+      {a.citaDeEjemplo && <p className="demo">Datos de ejemplo</p>}
     </div>
   );
 }
 
 // Crea un archivo de calendario (.ics) que cualquier celular puede abrir.
-function agregarAlCalendario() {
+function agregarAlCalendario(cita) {
+  const consultorio = centroDe(cita);
   const fecha = cita.proximoControl.fecha.replaceAll('-', '');
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Juntas nos cuidamos//ES',
@@ -104,13 +111,14 @@ function agregarAlCalendario() {
 }
 
 export function ProximosPasos({ a }) {
+  const { cita } = a;
   return (
     <div className="pantalla">
       <Barra onAtras={a.atras} titulo="Próximos pasos" />
       <div className="tarjeta">
         <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--gris)' }}>Próximo control</span>
         <b style={{ fontSize: 26, color: 'var(--vino)' }}>{cita.proximoControl.texto}</b>
-        <button type="button" className="boton boton-secundario" onClick={agregarAlCalendario}>
+        <button type="button" className="boton boton-secundario" onClick={() => agregarAlCalendario(cita)}>
           <Icono nombre="calendario" />Agregar a mi calendario
         </button>
       </div>
