@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
@@ -7,6 +7,48 @@ import { NOMBRES_ZONA } from '../datos/consultorios-demo.js';
 import { recomendar, evaluar, explicar } from '../logica/ranking.js';
 import { recomendarEnLinea } from '../logica/api.js';
 import { lineasFicha, textoQR, compartirFicha } from '../logica/ficha.js';
+import { pedirUbicacion, zonaDesde, distanciaA, textoDistancia, desempatarPorDistancia, abrirComoLlegar } from '../logica/ubicacion.js';
+
+const AVISO_UBICACION = {
+  denegado: 'No diste permiso para usar tu ubicación. Elige tu zona con los botones de arriba.',
+  'sin-soporte': 'Tu celular no puede compartir la ubicación. Elige tu zona con los botones de arriba.',
+  'no-disponible': 'No pudimos encontrar tu ubicación. Elige tu zona con los botones de arriba.',
+};
+
+// Botón "Usar mi ubicación": marca la zona sola y guarda la posición en memoria para las distancias.
+function BotonUbicacion({ a }) {
+  const [buscando, setBuscando] = useState(false);
+  const usar = async () => {
+    setBuscando(true);
+    try {
+      const posicion = await pedirUbicacion();
+      const zona = zonaDesde(posicion);
+      if (!zona) {
+        a.setUbicacion(null);
+        a.avisar('Estás fuera de Santa Cruz. En esta demo los centros son de Santa Cruz: elige una zona con los botones.');
+      } else {
+        a.setUbicacion(posicion);
+        a.responder('zona', zona);
+        a.avisar(`Listo: marcamos ${NOMBRES_ZONA[zona]}. Te diremos a qué distancia queda cada centro.`);
+      }
+    } catch (error) {
+      a.avisar(AVISO_UBICACION[error.message] ?? AVISO_UBICACION['no-disponible']);
+    } finally {
+      setBuscando(false);
+    }
+  };
+  return (
+    <button type="button" className="boton boton-borde" onClick={usar} disabled={buscando} aria-busy={buscando}>
+      <Icono nombre="ubicacion" />{buscando ? 'Buscando tu ubicación…' : 'Usar mi ubicación'}
+    </button>
+  );
+}
+
+// "A 2,3 km de ti", solo si ella compartió su ubicación.
+function Distancia({ a, consultorio }) {
+  const km = distanciaA(a.ubicacion, consultorio);
+  return km === null ? null : <small style={{ display: 'block', fontSize: 15, fontWeight: 800, color: 'var(--vino)' }}>{textoDistancia(km)}</small>;
+}
 
 // Una pregunta del quiz. Tocar una opción solo la marca; el botón de abajo confirma.
 export function Pregunta({ a, indice, actual, total, textoBoton, onSiguiente }) {
@@ -29,12 +71,8 @@ export function Pregunta({ a, indice, actual, total, textoBoton, onSiguiente }) 
           </button>
         ))}
       </div>
-      {pregunta.usarUbicacion && (
-        <button type="button" className="boton boton-borde"
-          onClick={() => a.avisar('En esta demo, elige tu zona con uno de los botones de arriba.')}>
-          <Icono nombre="ubicacion" />Usar mi ubicación
-        </button>
-      )}
+      {pregunta.usarUbicacion && <BotonUbicacion a={a} />}
+      {pregunta.usarUbicacion && <p className="nota">Tu ubicación se usa solo en tu celular y no se guarda.</p>}
       {pregunta.nota && <p className="nota">{pregunta.nota}</p>}
       <div className="abajo">
         <button type="button" className="boton boton-principal" disabled={!elegido} onClick={onSiguiente}>
@@ -86,7 +124,7 @@ export function Resultados({ a }) {
       .catch(() => {});
     return () => { vigente = false; };
   }, [clave, guardarEnLinea]);
-  const resultados = resultadosEnLinea(a) ?? recomendar(a.respuestas, a.consultorios, 3);
+  const resultados = desempatarPorDistancia(resultadosEnLinea(a) ?? recomendar(a.respuestas, a.consultorios, 3), a.ubicacion);
   const [primero, ...otros] = resultados;
   const algunoCumple = resultados.some((r) => r.cumpleTodo);
 
@@ -101,6 +139,7 @@ export function Resultados({ a }) {
           <div style={{ flex: 1 }}>
             <b style={{ fontSize: 20 }}>{primero.consultorio.nombre}</b>
             {primero.consultorio.direccion && <small style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--gris)' }}>{primero.consultorio.direccion}</small>}
+            <Distancia a={a} consultorio={primero.consultorio} />
             <div className="porcentaje">{primero.porcentaje} % <small>compatible</small></div>
           </div>
           <Icono nombre="chevron" className="vino" />
@@ -115,6 +154,7 @@ export function Resultados({ a }) {
             <div style={{ flex: 1 }}>
               <b style={{ fontSize: 19 }}>{r.consultorio.nombre}</b>
             {r.consultorio.direccion && <small style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--gris)' }}>{r.consultorio.direccion}</small>}
+            <Distancia a={a} consultorio={r.consultorio} />
               <div className="porcentaje" style={{ fontSize: 24 }}>{r.porcentaje} % <small>compatible</small></div>
             </div>
             <Icono nombre="chevron" />
@@ -130,13 +170,13 @@ export function Resultados({ a }) {
   );
 }
 
-export function Acciones({ a }) {
-  const demo = () => a.avisar('Este es un consultorio de demostración: todavía no tiene teléfono ni dirección reales.');
+export function Acciones({ a, consultorio }) {
+  const demo = () => a.avisar('Este es un centro de ejemplo: todavía no tiene teléfono real.');
   return (
     <div className="acciones">
       <button type="button" className="accion" onClick={demo}><Icono nombre="telefono" />Llamar</button>
       <button type="button" className="accion" onClick={demo}><Icono nombre="mensaje" />WhatsApp</button>
-      <button type="button" className="accion" onClick={demo}><Icono nombre="pin" />Cómo llegar</button>
+      <button type="button" className="accion" onClick={() => abrirComoLlegar(consultorio)}><Icono nombre="pin" />Cómo llegar</button>
     </div>
   );
 }
@@ -154,6 +194,7 @@ export function Detalle({ a, id }) {
         {consultorio.doctora ? 'Ginecóloga' : 'Ginecólogo'} · {NOMBRES_ZONA[consultorio.zona]}
         {consultorio.direccion && <><br />{consultorio.direccion}</>}
       </p>
+      <Distancia a={a} consultorio={consultorio} />
       <div className="porcentaje" style={{ fontSize: 32 }}>{resultado.porcentaje} % <small>compatible contigo</small></div>
       <ul className="lista" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {resultado.motivos.map((m) => (
@@ -171,9 +212,9 @@ export function Detalle({ a, id }) {
           <span style={{ display: 'block', marginTop: 8, fontSize: 13, color: 'var(--gris)' }}>Redactado con IA (Amazon Bedrock) a partir de los datos del consultorio.</span>
         )}
       </div>
-      <p className="demo">Centro de ejemplo: el nombre es inventado.</p>
+      <p className="demo">Centro de ejemplo: el nombre es inventado y la ubicación, aproximada.</p>
       <div className="abajo">
-        <Acciones a={a} />
+        <Acciones a={a} consultorio={consultorio} />
         <button type="button" className="boton boton-principal" onClick={() => a.elegirConsultorio(id)}>
           <Icono nombre="documento" />Enviar mi ficha
         </button>

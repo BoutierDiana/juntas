@@ -4,7 +4,7 @@
 
 Proyecto para el **Hackathon AWS desde Cero** de Código Facilito y AWS, diciembre de 2026.
 
-🌐 **Demo:** https://main.d1bzt90d8qfst3.amplifyapp.com
+🌐 **Demo:** https://juntas.amplify.app
 🎥 **Video:** https://
 
 > Los consultorios de la demo son **datos de ejemplo**, no son consultorios reales.
@@ -63,7 +63,9 @@ Responde 6 preguntas con un toque:
 
 Antes de ver los resultados puede revisar y cambiar cualquier respuesta.
 
-La app pone primero los consultorios que tienen **todo** lo que ella necesita, como una camilla que baja, una grúa o atención en su propia silla. Después los ordena por cercanía y por su preferencia de doctora, y le explica en palabras sencillas por qué recomienda cada uno. Si a un consultorio le falta algo, se lo dice y le sugiere llamar antes.
+La app pone primero los consultorios que tienen **todo** lo que ella necesita, como una camilla que baja, una grúa o atención en su propia silla. Después los ordena por su preferencia de doctora y por cercanía, y le explica en palabras sencillas por qué recomienda cada uno. Si a un consultorio le falta algo, se lo dice y le sugiere llamar antes.
+
+Si toca **"Usar mi ubicación"**, la app marca su zona sola, le muestra a qué distancia queda cada centro ("A 2,3 km de ti") y, entre dos centros igual de buenos, pone primero el más cercano. Cada centro tiene un botón **"Cómo llegar"** que abre la ruta en Google Maps.
 
 ### Ya tengo una cita
 
@@ -104,7 +106,6 @@ flowchart LR
     APIGW --> L3[Lambda<br/>voz]
     L1 --> DDB[(Amazon DynamoDB)]
     L2 --> DDB
-    L1 -.-> BR[Amazon Bedrock]
     L3 --> POL[Amazon Polly]
     L1 & L2 & L3 --> CW[Amazon CloudWatch]
     CW --> SNS[Amazon SNS]
@@ -117,20 +118,20 @@ flowchart LR
 | **AWS Lambda** | Tres funciones: elige los mejores consultorios según las respuestas, entrega la lista de consultorios y genera la voz. |
 | **Amazon DynamoDB** | Guarda los consultorios con su información de accesibilidad. |
 | **Amazon Polly** | Lee las pantallas en voz alta, en español (voz Lupe). |
-| **Amazon Bedrock** | Redacta en lenguaje sencillo por qué se recomienda cada consultorio. Si no está disponible, la app usa un texto armado con reglas, así que la usuaria nunca ve un error. |
 | **Amazon CloudWatch** | Registros sin datos personales, 4 alarmas de errores, un panel y una métrica que cuenta cuándo se usó el texto con reglas. |
 | **Amazon SNS** | Envía los avisos de las alarmas. |
 | **AWS CDK** | Define toda la infraestructura del backend como código (`backend/lib/juntas-stack.ts`). |
 | **AWS IAM** | Cada función tiene solo los permisos que necesita. |
 | **AWS Budgets** | Alerta de presupuesto por correo (se activa al desplegar con un correo). |
 
-La elección de consultorios se hace con **reglas claras**, no con IA, para que siempre se pueda explicar el porqué. La IA solo se usa para redactar esa explicación en palabras sencillas.
+La elección de consultorios y su explicación se hacen con **reglas claras**, no con IA, para que siempre se pueda explicar el porqué.
 
 ## Privacidad
 
 - No hace falta registrarse y la app no pide nombres.
 - Las respuestas, la ficha y los datos de la cita se guardan **solo en el celular** de la usuaria.
 - A la API solo viajan las 6 respuestas del quiz, validadas contra una lista de valores permitidos.
+- La ubicación exacta se usa **solo en el celular** para calcular la zona y las distancias: no se guarda ni se envía a la API.
 - Los registros de AWS no guardan datos de salud ni direcciones IP.
 
 ## Cómo ejecutarlo
@@ -182,6 +183,7 @@ backend/    Infraestructura y funciones (AWS CDK + Lambda)
 - Una página para que los consultorios registren su accesibilidad.
 - Reseñas de las propias usuarias.
 - Responder solo con la voz.
+- Explicaciones redactadas con IA (**Amazon Bedrock**): la Lambda `recomendar` ya tiene el código y, si Bedrock no responde, usa el texto con reglas. Falta que AWS habilite el acceso a los modelos en el proyecto.
 
 ## Equipo
 
