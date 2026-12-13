@@ -129,6 +129,35 @@ h1, h2, h3, p { margin: 0; }
 .extension[aria-pressed="true"] { border-color: var(--vino); background: var(--rosa-claro); box-shadow: 0 0 0 3px var(--rosa); }
 .enlace { display: inline-block; margin-top: 4px; padding: 6px 0; min-height: 44px; border: 0; background: none; color: var(--vino); font-size: 16px; font-weight: 900; text-decoration: underline; }
 
+/* Pedir cita: los 5 días hábiles en una fila */
+.dias { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.dias .extension b { font-size: 24px; }
+.dias .extension small { font-size: 13px; text-transform: uppercase; }
+
+/* Vista de la especialista: otro color, para que no se confunda con la app de pacientes */
+.app-especialista { overflow: clip; }
+.app-especialista { --vino: #22566B; --vino-oscuro: #163E4E; --rosa: #CFE3EA; --rosa-claro: #EEF6F8; --rosa-icono: #E1EEF2; }
+.franja {
+  position: sticky; top: 0; z-index: 5; margin: -24px -20px 0; padding: 10px 20px;
+  background: #163E4E; color: #fff; font-size: 14px; font-weight: 700; line-height: 1.35;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.franja span { flex: 1; min-width: 0; }
+.franja a { color: #fff; font-weight: 900; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+.etiqueta { display: inline-block; border-radius: 10px; padding: 3px 8px; font-size: 13px; font-weight: 800; background: var(--rosa-icono); color: var(--vino-oscuro); }
+.etiqueta-nueva { background: #B9714E; color: #fff; }
+.cita-fila {
+  width: 100%; display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 14px 16px;
+  background: #fff; border: 3px solid var(--borde); border-radius: 22px; font: inherit; color: var(--tinta);
+}
+.cita-hora { flex: none; font-size: 20px; font-weight: 900; color: var(--vino); min-width: 58px; }
+.cita-datos { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
+svg.icono.icono-mini { width: 14px; height: 14px; vertical-align: -2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.campo-chico { font-size: 18px; min-height: 56px; border-radius: 16px; }
+textarea.campo { min-height: 140px; padding: 14px 16px; font-size: 19px; line-height: 1.4; resize: vertical; }
+
 /* Botones grandes del inicio */
 .boton-grande {
   width: 100%; min-height: 112px; border-radius: 28px; border: 0; padding: 0 22px;

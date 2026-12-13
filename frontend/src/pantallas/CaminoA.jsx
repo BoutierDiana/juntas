@@ -272,7 +272,12 @@ export function FichaLista({ a }) {
         <button type="button" className="boton boton-principal" onClick={() => compartirFicha(a.respuestas, a.perfil)}>
           <Icono nombre="mensaje" />Enviar {consultorio ? `al ${consultorio.nombre}` : 'mi ficha'}
         </button>
-        <button type="button" className="boton boton-secundario" onClick={() => a.reiniciar('inicio')}>
+        {consultorio && (
+          <button type="button" className="boton boton-secundario" onClick={() => a.ir('pedirCita')}>
+            <Icono nombre="calendario" />Pedir cita en este centro
+          </button>
+        )}
+        <button type="button" className="boton boton-borde" onClick={() => a.reiniciar('inicio')}>
           <Icono nombre="casa" />Volver al inicio
         </button>
       </div>

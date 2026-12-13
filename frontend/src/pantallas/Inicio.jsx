@@ -1,5 +1,6 @@
 import Icono from '../componentes/Icono.jsx';
 import { primerNombre } from '../logica/perfil.js';
+import { textoDia } from '../logica/agenda.js';
 
 export function Inicio({ a }) {
   return (
@@ -13,6 +14,13 @@ export function Inicio({ a }) {
       <button type="button" className="boton-grande" style={{ background: 'var(--rosa)', color: 'var(--vino-oscuro)' }} onClick={a.empezarCita}>
         <Icono nombre="calendario" />Ya tengo una cita
       </button>
+      {a.citaPedida && a.citaPedida.fecha >= a.hoy && (
+        <div className="caja-rosa">
+          <Icono nombre="calendario" />
+          <span><b style={{ color: 'var(--vino-oscuro)' }}>Tu cita:</b> {textoDia(a.citaPedida.fecha)}, {a.citaPedida.hora}<br />
+            {a.consultorios.find((c) => c.id === a.citaPedida.consultorioId)?.nombre}</span>
+        </div>
+      )}
       <button type="button" className="aviso" onClick={() => a.ir('miCita')}>
         <span className="aviso-icono"><Icono nombre="campana" /></span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -24,6 +32,7 @@ export function Inicio({ a }) {
         <Icono nombre="persona" />Mis datos
       </button>
       <p className="demo">Versión de demostración</p>
+      <a className="demo" style={{ textDecoration: 'underline' }} href="/?vista=especialista">Demo: ver el lado de la especialista</a>
     </div>
   );
 }

@@ -9,6 +9,16 @@ import { Pregunta, Revisa, Resultados, Detalle, FichaLista } from './pantallas/C
 import { TieneFicha, MiFicha, MiConsultorio, Preparate, Listo } from './pantallas/CaminoB.jsx';
 import { MiCita, QueDijo, Medicamentos, ProximosPasos } from './pantallas/MiCita.jsx';
 import { Registro, MisDatos } from './pantallas/Registro.jsx';
+import { PedirCita, CitaPedida } from './pantallas/PedirCita.jsx';
+import { CITA_DEMO } from './datos/cita-demo.js';
+import EspecialistaApp from './pantallas/Especialista.jsx';
+
+// /?vista=especialista abre la vista de la especialista (demo). No es parte de la app de pacientes.
+const VISTA = new URLSearchParams(window.location.search).get('vista');
+
+export default function App() {
+  return VISTA === 'especialista' ? <EspecialistaApp /> : <AppPacientes />;
+}
 
 const BUSQUEDA = PREGUNTAS.map((_, i) => i);
 
@@ -17,7 +27,7 @@ function hoyLocal() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function App() {
+function AppPacientes() {
   // Perfil de la usuaria (nombre, edad, carnet): solo en este celular.
   const [perfil, setPerfil] = useState(() => cargar('perfil', null));
   // Se pide una sola vez, al primer inicio. Si dijo "Ahora no", no se vuelve a pedir.
@@ -34,6 +44,9 @@ export default function App() {
   const [consultorioId, setConsultorioId] = useState(() => cargar('consultorio', null));
   const [marcadas, setMarcadas] = useState(() => cargar('preguntasConsulta', []));
   const [tomas, setTomas] = useState(() => cargar('tomas', {}));
+  // Cita pedida por la paciente e indicaciones que le envió la especialista (demo: mismo celular).
+  const [citaPedida, setCitaPedida] = useState(() => cargar('citaPedida', null));
+  const [indicaciones] = useState(() => cargar('indicaciones', null));
   const [mensaje, setMensaje] = useState('');
   // Ubicación exacta: solo en memoria, nunca se guarda ni se envía a la API.
   const [ubicacion, setUbicacion] = useState(null);
@@ -54,6 +67,7 @@ export default function App() {
   useEffect(() => guardar('tomas', tomas), [tomas]);
   useEffect(() => guardar('perfil', perfil), [perfil]);
   useEffect(() => guardar('registroVisto', registroVisto), [registroVisto]);
+  useEffect(() => guardar('citaPedida', citaPedida), [citaPedida]);
 
   const actual = pila[pila.length - 1];
   useEffect(() => { window.scrollTo(0, 0); }, [pila.length, actual.nombre]);
@@ -73,6 +87,7 @@ export default function App() {
   // Todo lo que las pantallas pueden usar.
   const a = {
     respuestas, consultorioId, marcadas, tomas, hoy, consultorios, enLinea, guardarEnLinea, ubicacion, setUbicacion, perfil,
+    citaPedida, cita: indicaciones ?? CITA_DEMO, citaDeEjemplo: !indicaciones,
     ir, atras, reiniciar,
     avisar: setMensaje,
     guardarPerfil: (datos) => { setPerfil(datos); setRegistroVisto(true); },
@@ -80,6 +95,7 @@ export default function App() {
     omitirRegistro: () => { setRegistroVisto(true); reiniciar(enCurso ? 'retomar' : 'inicio'); },
     terminarRegistro: () => reiniciar(enCurso ? 'retomar' : 'inicio'),
     setConsultorioId,
+    pedirCita: setCitaPedida,
     responder: (clave, valor) => setRespuestas((r) => ({ ...r, [clave]: valor })),
     empezarBusqueda: () => { setPaso(0); setEnCurso(true); ir('pregunta', { modo: 'busqueda', paso: 0 }); },
     seguirBusqueda: () => {
@@ -142,6 +158,8 @@ function pantalla(actual, a, { paso, setPaso, setEnCurso }) {
     case 'resultados': return <Resultados a={a} />;
     case 'detalle': return <Detalle a={a} id={actual.id} />;
     case 'fichaLista': return <FichaLista a={a} />;
+    case 'pedirCita': return <PedirCita a={a} />;
+    case 'citaPedida': return <CitaPedida a={a} />;
 
     case 'tieneFicha': return <TieneFicha a={a} />;
     case 'miFicha': return <MiFicha a={a} />;
