@@ -1,11 +1,11 @@
 // Las 6 preguntas del Camino A. Cambiar un texto aquí lo cambia en toda la app.
-// Cada opción tiene un color e ícono distinto, como en un quiz.
-
-export const COLORES = ['#A3195B', '#D9658F', '#B9714E', '#6E3A5A'];
+// Cada opción tiene un tono e ícono distinto, como en un quiz (los tonos están en tema.css).
+// "ilustracion": el dibujo de la marca que acompaña a cada pregunta (public/ilustraciones/).
 
 export const PREGUNTAS = [
   {
     clave: 'zona',
+    ilustracion: 'mapa',
     texto: '¿En qué zona estás?',
     usarUbicacion: true,
     opciones: [
@@ -17,6 +17,7 @@ export const PREGUNTAS = [
   },
   {
     clave: 'movilidad',
+    ilustracion: 'silla',
     texto: '¿Cómo te mueves?',
     opciones: [
       { valor: 'silla-electrica', texto: 'Silla eléctrica', icono: 'sillaElectrica', resumen: 'Uso silla eléctrica' },
@@ -27,6 +28,7 @@ export const PREGUNTAS = [
   },
   {
     clave: 'examen',
+    ilustracion: 'doctora',
     texto: '¿Cómo prefieres que te examinen?',
     opciones: [
       { valor: 'sola', texto: 'Me paso sola a la camilla', icono: 'camilla', resumen: 'Me paso sola a la camilla' },
@@ -37,6 +39,7 @@ export const PREGUNTAS = [
   },
   {
     clave: 'estribos',
+    ilustracion: 'corazon-cruz',
     texto: '¿Puedes usar estribos?',
     ayuda: 'Son los apoyos para los pies al final de la camilla.',
     opciones: [
@@ -47,6 +50,7 @@ export const PREGUNTAS = [
   },
   {
     clave: 'necesidad',
+    ilustracion: 'documento',
     texto: '¿Qué necesitas?',
     opciones: [
       { valor: 'chequeo', texto: 'Chequeo o Papanicolaou', icono: 'portapapeles' },
@@ -57,6 +61,7 @@ export const PREGUNTAS = [
   },
   {
     clave: 'doctora',
+    ilustracion: 'mujeres',
     texto: '¿Prefieres que te atienda una doctora?',
     nota: 'Esto ordena los resultados, no quita opciones.',
     opciones: [

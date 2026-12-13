@@ -2,9 +2,9 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logotipo-pequeno.png" />
+    <link rel="icon" type="image/png" href="/iconos/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F3EBE2" />
+    <meta name="theme-color" content="#FFF9F9" />
     <!-- PWA: permite instalar la app en el celular -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png" />
@@ -15,22 +15,22 @@
     <meta name="description" content="Encuentra una ginecóloga que pueda atenderte bien, pensada para mujeres con discapacidad motriz." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pacifico&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
     <title>Juntas nos cuidamos</title>
-    <link rel="preload" as="image" href="/logo-carga.webp" type="image/webp" />
+    <link rel="preload" as="image" href="/ilustraciones/logo.webp" type="image/webp" />
     <!-- Pantalla de carga: está aquí y no en React para que aparezca al instante,
          antes de que cargue el resto de la app. main.jsx la quita. -->
     <style>
       #carga {
         position: fixed; inset: 0; z-index: 100;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
-        background: #FBF6EF; font-family: Nunito, system-ui, sans-serif; color: #5E4A52;
+        background: #FFF9F9; font-family: Inter, system-ui, sans-serif; color: #6C0820;
         transition: opacity .4s ease;
       }
-      #carga img { width: min(320px, 78vw); height: auto; mix-blend-mode: multiply; }
-      #carga p { margin: 0; font-size: 18px; font-weight: 700; }
+      #carga img { width: min(300px, 76vw); height: auto; }
+      #carga p { margin: 0; font-size: 18px; font-weight: 600; }
       #carga .puntos { display: flex; gap: 10px; }
-      #carga .puntos span { width: 12px; height: 12px; border-radius: 50%; background: #A3195B; opacity: .35; }
+      #carga .puntos span { width: 12px; height: 12px; border-radius: 50%; background: #6C0820; opacity: .35; }
       #carga.saliendo { opacity: 0; }
       @media (prefers-reduced-motion: no-preference) {
         #carga .puntos span { animation: carga-punto 1.2s ease-in-out infinite; }
@@ -43,7 +43,7 @@
   </head>
   <body>
     <div id="carga" role="status" aria-live="polite">
-      <img src="/logo-carga.webp" alt="Juntas nos cuidamos" width="640" height="286" />
+      <img src="/ilustraciones/logo.webp" alt="Juntas nos cuidamos" width="750" height="283" />
       <div class="puntos" aria-hidden="true"><span></span><span></span><span></span></div>
       <p>Cargando…</p>
     </div>

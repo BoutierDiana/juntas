@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
+import Ilustracion from '../componentes/Ilustracion.jsx';
 import {
   EXTENSIONES, EDAD_MINIMA, EDAD_MAXIMA, EDAD_INICIAL,
   limpiarNombre, nombreValido, edadValida, limpiarCarnet, carnetValido, carnetTapado, textoCarnet,
@@ -41,7 +42,10 @@ export function Registro({ a, modo, campo }) {
   };
   const siguiente = () => (modo === 'editar' || actual === 'revisa' ? guardar() : setPaso(paso + 1));
   const atras = paso > 0 ? () => setPaso(paso - 1) : modo === 'inicio' ? null : a.atras;
-  const progreso = actual !== 'revisa' && modo !== 'editar' ? { actual: paso + 1, total: CAMPOS.length } : null;
+  // En el primer inicio el departamento fue el paso 1, así que aquí son los pasos 2, 3 y 4.
+  const extra = modo === 'inicio' ? 1 : 0;
+  const progreso = actual !== 'revisa' && modo !== 'editar'
+    ? { actual: paso + 1 + extra, total: CAMPOS.length + extra, texto: `Paso ${paso + 1 + extra} de ${CAMPOS.length + extra}` } : null;
 
   if (actual === 'revisa') {
     return (
@@ -66,7 +70,10 @@ export function Registro({ a, modo, campo }) {
       <Barra onAtras={atras} progreso={progreso} titulo={progreso ? undefined : 'Mis datos'}
         textoParaLeer={{ nombre: '¿Cómo te llamas?', edad: '¿Cuántos años tienes?', carnet: '¿Cuál es tu carnet de identidad?' }[actual]} />
       {modo === 'inicio' && paso === 0 && (
-        <p className="caja-beige">Ahora cuéntanos quién eres para armar tu ficha. Lo pedimos solo esta vez y puedes cambiarlo cuando quieras.</p>
+        <div className="caja-azul">
+          <Ilustracion nombre="escudo" ancho={52} alto={52} />
+          <span>Cuéntanos quién eres para armar tu ficha. <b>Se guarda solo en tu celular</b> y puedes cambiarlo cuando quieras.</span>
+        </div>
       )}
       {actual === 'nombre' && <PasoNombre borrador={borrador} cambiar={cambiar} avisar={a.avisar} />}
       {actual === 'edad' && <PasoEdad borrador={borrador} cambiar={cambiar} />}

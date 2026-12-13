@@ -2,7 +2,8 @@ import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
 import { NOMBRES_ZONA, CARACTERISTICAS } from '../datos/consultorios-demo.js';
 import { lineasFicha, compartirFicha } from '../logica/ficha.js';
-import { FichaQR, DatosFicha, AvisoEnvio } from './CaminoA.jsx';
+import { Carnet, ConsejoEdad, AvisoEnvio } from './CaminoA.jsx';
+import Ilustracion from '../componentes/Ilustracion.jsx';
 import { lineaDatos } from '../logica/perfil.js';
 import { abrirComoLlegar } from '../logica/ubicacion.js';
 
@@ -11,12 +12,13 @@ export function TieneFicha({ a }) {
   return (
     <div className="pantalla">
       <Barra onAtras={a.atras} titulo="" />
+      <Ilustracion nombre="documento" ancho={110} alto={124} style={{ alignSelf: 'center' }} />
       <h1 className="titulo">Primero, creemos tu ficha "Cómo atenderme"</h1>
       <p className="texto">Es la tarjeta que le dice al consultorio cómo ayudarte antes de que llegues. Son solo 3 preguntas.</p>
       <button type="button" className="boton-grande" style={{ background: 'var(--vino)', color: '#fff' }} onClick={a.empezarFicha}>
         <Icono nombre="mas" />Crear mi ficha
       </button>
-      <button type="button" className="boton-grande" style={{ background: 'var(--rosa)', color: 'var(--vino-oscuro)', minHeight: 96 }} onClick={a.empezarBusqueda}>
+      <button type="button" className="boton-grande" style={{ background: 'var(--rosa-icono)', color: 'var(--vino)', minHeight: 96 }} onClick={a.empezarBusqueda}>
         <Icono nombre="buscar" />Mejor busco ginecóloga
       </button>
     </div>
@@ -30,14 +32,9 @@ export function MiFicha({ a }) {
     <div className="pantalla">
       <Barra onAtras={a.atras} titulo={'Tu ficha "Cómo atenderme"'}
         textoParaLeer={`Tu ficha dice: ${datos ? `${a.perfil.nombre}, ${a.perfil.edad} años. ` : ''}${lineas.join('. ')}.`} />
-      <FichaQR respuestas={a.respuestas} perfil={a.perfil} tamano={240} />
-      <p style={{ textAlign: 'center', fontSize: 18, fontWeight: 800 }}>Presenta este código en tu consulta</p>
-      <DatosFicha perfil={a.perfil} />
-      <ul className="tarjeta lista" style={{ listStyle: 'none', margin: 0 }}>
-        {lineas.map((l) => (
-          <li className="item" key={l}><span className="marca marca-ok"><Icono nombre="check" /></span>{l}</li>
-        ))}
-      </ul>
+      <Carnet respuestas={a.respuestas} perfil={a.perfil} tamano={200} />
+      <p style={{ textAlign: 'center', fontSize: 17, fontWeight: 600, color: 'var(--vino)' }}>Presenta este código en tu consulta</p>
+      <ConsejoEdad perfil={a.perfil} />
       <div className="abajo">
         <AvisoEnvio perfil={a.perfil} />
         <button type="button" className="boton boton-principal" onClick={() => compartirFicha(a.respuestas, a.perfil)}>
@@ -64,7 +61,7 @@ export function MiConsultorio({ a }) {
         <p className="texto">Elige tu consultorio para ver qué tan accesible es.</p>
         {a.consultoriosCiudad.map((c) => (
           <button type="button" key={c.id} className="menu" onClick={() => a.setConsultorioId(c.id)}>
-            <span className="opcion-icono" style={{ background: 'var(--vino)' }}><Icono nombre="pin" /></span>
+            <span className="opcion-icono" style={{ background: 'var(--rosa-icono)' }}><Icono nombre="pin" /></span>
             <span style={{ display: 'flex', flexDirection: 'column' }}>
               {c.nombre}<small style={{ fontSize: 15, color: 'var(--gris)' }}>{c.direccion ?? NOMBRES_ZONA[c.zona]}</small>
             </span>
@@ -82,8 +79,8 @@ export function MiConsultorio({ a }) {
       <Barra onAtras={a.atras} titulo="Revisar mi consultorio" />
       <div className="tarjeta">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <b style={{ fontSize: 20 }}>{consultorio.nombre}</b>
-          <span style={{ background: tiene.length >= 5 ? 'var(--vino)' : 'var(--arena)', color: '#fff', borderRadius: 999, padding: '4px 12px', fontSize: 14, fontWeight: 900 }}>
+          <b className="titulo-chico" style={{ fontSize: 20 }}>{consultorio.nombre}</b>
+          <span style={{ background: tiene.length >= 5 ? 'var(--vino)' : 'var(--arena)', color: '#fff', borderRadius: 999, padding: '4px 12px', fontSize: 14, fontWeight: 700 }}>
             {tiene.length >= 5 ? 'Accesible' : 'Accesible en parte'}
           </span>
         </div>
@@ -146,10 +143,9 @@ export function Preparate({ a }) {
 export function Listo({ a }) {
   return (
     <div className="pantalla centrada">
-      <div className="circulo-ok" style={{ marginTop: 16 }}><Icono nombre="check" /></div>
-      <h1 className="titulo" style={{ fontSize: 40, color: 'var(--vino)' }}>¡Listo!</h1>
-      <p style={{ fontSize: 19, lineHeight: 1.4, fontWeight: 700 }}>Tienes tu ficha y tus preguntas preparadas.</p>
-      <img src="/logotipo-pequeno.png" alt="" style={{ width: 150, mixBlendMode: 'multiply' }} />
+      <Ilustracion nombre="manos-corazon" ancho={170} alto={152} style={{ marginTop: 16 }} />
+      <h1 className="saludo" style={{ fontSize: 40 }}>¡Listo!</h1>
+      <p className="texto" style={{ fontSize: 19 }}>Tienes tu ficha y tus preguntas preparadas.</p>
       <button type="button" className="aviso" onClick={() => a.ir('miCita')}>
         <span className="aviso-icono"><Icono nombre="campana" /></span>
         <b style={{ fontSize: 16, lineHeight: 1.35 }}>Después de tu cita, aquí verás lo que te indicó la doctora.</b>
