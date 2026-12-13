@@ -12,9 +12,14 @@ import { Registro, MisDatos } from './pantallas/Registro.jsx';
 import { PedirCita, CitaPedida } from './pantallas/PedirCita.jsx';
 import { CITA_DEMO } from './datos/cita-demo.js';
 import EspecialistaApp from './pantallas/Especialista.jsx';
+import { ElegirCiudad } from './pantallas/Ciudad.jsx';
+import { ciudadDisponible } from './datos/ciudades.js';
 
 // /?vista=especialista abre la vista de la especialista (demo). No es parte de la app de pacientes.
-const VISTA = new URLSearchParams(window.location.search).get('vista');
+const PARAMETROS = new URLSearchParams(window.location.search);
+const VISTA = PARAMETROS.get('vista');
+// /?ciudad=cbba abre la app ya en ese departamento (enlace para el jurado).
+const CIUDAD_URL = ciudadDisponible(PARAMETROS.get('ciudad')) ? PARAMETROS.get('ciudad') : null;
 
 export default function App() {
   return VISTA === 'especialista' ? <EspecialistaApp /> : <AppPacientes />;
@@ -27,17 +32,25 @@ function hoyLocal() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// Primera pantalla: el departamento (primera vez), los datos (si nunca los vio) o el inicio.
+function primeraPantalla(ciudad) {
+  if (!ciudad) return { nombre: 'ciudad', modo: 'inicio' };
+  if (!cargar('perfil', null) && !cargar('registroVisto', false)) return { nombre: 'registro', modo: 'inicio' };
+  return { nombre: cargar('enCurso', false) ? 'retomar' : 'inicio' };
+}
+
 function AppPacientes() {
   // Perfil de la usuaria (nombre, edad, carnet): solo en este celular.
   const [perfil, setPerfil] = useState(() => cargar('perfil', null));
   // Se pide una sola vez, al primer inicio. Si dijo "Ahora no", no se vuelve a pedir.
   const [registroVisto, setRegistroVisto] = useState(() => cargar('registroVisto', false));
+  // Departamento: se elige al abrir la app por primera vez. Quien ya usaba la app sigue en Santa Cruz.
+  const [ciudad, setCiudad] = useState(() => {
+    const guardada = cargar('ciudad', null);
+    return CIUDAD_URL ?? (ciudadDisponible(guardada) ? guardada : null) ?? (cargar('registroVisto', false) ? 'scz' : null);
+  });
   // Historial de pantallas: "Atrás" quita la última.
-  const [pila, setPila] = useState(() => [
-    !cargar('perfil', null) && !cargar('registroVisto', false)
-      ? { nombre: 'registro', modo: 'inicio' }
-      : { nombre: cargar('enCurso', false) ? 'retomar' : 'inicio' },
-  ]);
+  const [pila, setPila] = useState(() => [primeraPantalla(ciudad)]);
   const [respuestas, setRespuestas] = useState(() => cargar('respuestas', {}));
   const [paso, setPaso] = useState(() => cargar('paso', 0));
   const [enCurso, setEnCurso] = useState(() => cargar('enCurso', false));
@@ -55,9 +68,15 @@ function AppPacientes() {
   const [enLinea, setEnLinea] = useState(null);
   const guardarEnLinea = useCallback((datos) => setEnLinea(datos), []);
 
+  // Pide a la API solo los centros de su departamento y los pone en lugar de los locales.
   useEffect(() => {
-    listarConsultorios().then((lista) => { if (lista?.length) setConsultorios(lista); }).catch(() => {});
-  }, []);
+    if (!ciudad) return;
+    listarConsultorios(ciudad).then((lista) => {
+      const deLaCiudad = (lista ?? []).filter((c) => c.ciudadId === ciudad);
+      if (deLaCiudad.length) setConsultorios((todos) => [...todos.filter((c) => c.ciudadId !== ciudad), ...deLaCiudad]);
+    }).catch(() => {});
+  }, [ciudad]);
+  const consultoriosCiudad = consultorios.filter((c) => c.ciudadId === ciudad);
 
   useEffect(() => guardar('respuestas', respuestas), [respuestas]);
   useEffect(() => guardar('paso', paso), [paso]);
@@ -68,6 +87,7 @@ function AppPacientes() {
   useEffect(() => guardar('perfil', perfil), [perfil]);
   useEffect(() => guardar('registroVisto', registroVisto), [registroVisto]);
   useEffect(() => guardar('citaPedida', citaPedida), [citaPedida]);
+  useEffect(() => { if (ciudad) guardar('ciudad', ciudad); }, [ciudad]);
 
   const actual = pila[pila.length - 1];
   useEffect(() => { window.scrollTo(0, 0); }, [pila.length, actual.nombre]);
@@ -86,7 +106,7 @@ function AppPacientes() {
 
   // Todo lo que las pantallas pueden usar.
   const a = {
-    respuestas, consultorioId, marcadas, tomas, hoy, consultorios, enLinea, guardarEnLinea, ubicacion, setUbicacion, perfil,
+    respuestas, consultorioId, marcadas, tomas, hoy, consultorios, enLinea, guardarEnLinea, ubicacion, setUbicacion, perfil, ciudad, consultoriosCiudad,
     citaPedida, cita: indicaciones ?? CITA_DEMO, citaDeEjemplo: !indicaciones,
     ir, atras, reiniciar,
     avisar: setMensaje,
@@ -95,6 +115,12 @@ function AppPacientes() {
     omitirRegistro: () => { setRegistroVisto(true); reiniciar(enCurso ? 'retomar' : 'inicio'); },
     terminarRegistro: () => reiniciar(enCurso ? 'retomar' : 'inicio'),
     setConsultorioId,
+    elegirCiudad: (id, modo) => {
+      if (id !== ciudad) { setUbicacion(null); setEnLinea(null); }
+      setCiudad(id);
+      if (modo !== 'inicio') atras();
+      else setPila([!perfil && !registroVisto ? { nombre: 'registro', modo: 'inicio' } : { nombre: enCurso ? 'retomar' : 'inicio' }]);
+    },
     pedirCita: setCitaPedida,
     responder: (clave, valor) => setRespuestas((r) => ({ ...r, [clave]: valor })),
     empezarBusqueda: () => { setPaso(0); setEnCurso(true); ir('pregunta', { modo: 'busqueda', paso: 0 }); },
@@ -128,6 +154,7 @@ function pantalla(actual, a, { paso, setPaso, setEnCurso }) {
     case 'retomar': return <Retomar a={a} paso={paso} total={PREGUNTAS.length} />;
     case 'registro': return <Registro key={`${actual.modo}${actual.campo ?? ''}`} a={a} modo={actual.modo} campo={actual.campo} />;
     case 'misDatos': return <MisDatos a={a} />;
+    case 'ciudad': return <ElegirCiudad a={a} modo={actual.modo} />;
 
     case 'pregunta': {
       if (actual.modo === 'cambio') {

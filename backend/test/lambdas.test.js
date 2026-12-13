@@ -2,8 +2,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { crearManejador as crearRecomendar, interpretarExplicaciones } from '../lambda/recomendar.mjs';
 import { crearManejador as crearVoz } from '../lambda/voz.mjs';
-import { validarRespuestas } from '../lambda/comun.mjs';
-import { CONSULTORIOS } from '../../frontend/src/datos/consultorios-demo.js';
+import { crearManejador as crearConsultorios } from '../lambda/consultorios.mjs';
+import { validarRespuestas, validarCiudad } from '../lambda/comun.mjs';
+import { CONSULTORIOS as TODOS, centrosDe } from '../../frontend/src/datos/consultorios-demo.js';
+
+// Lo que devolvería el índice "porCiudad" para Santa Cruz.
+const CONSULTORIOS = centrosDe('scz');
 
 const respuestas = { zona: 'norte', movilidad: 'silla-electrica', examen: 'grua', estribos: 'no', necesidad: 'chequeo', doctora: 'si' };
 const peticion = (cuerpo) => ({ body: typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo) });
@@ -72,6 +76,33 @@ describe('POST /recomendar', () => {
     const manejador = crearRecomendar({ leerConsultorios: async () => { throw new Error('x'); }, redactar: async () => null });
     expect((await manejador(peticion({ respuestas }))).statusCode).toBe(503);
     err.mockRestore();
+  });
+});
+
+describe('Departamentos', () => {
+  it('solo acepta departamentos con centros', () => {
+    expect(validarCiudad('cbba')).toBe('cbba');
+    expect(validarCiudad('oru')).toBeNull(); // "Próximamente"
+    expect(validarCiudad('../x')).toBeNull();
+  });
+
+  it('POST /recomendar busca en la ciudad pedida, y en Santa Cruz si no viene', async () => {
+    const leer = vi.fn(async (ciudad) => centrosDe(ciudad));
+    const manejador = crearRecomendar({ leerConsultorios: leer, redactar: null });
+    const cuerpo = JSON.parse((await manejador(peticion({ respuestas, ciudad: 'lpz' }))).body);
+    expect(cuerpo.resultados.every((r) => r.consultorio.ciudadId === 'lpz')).toBe(true);
+    await manejador(peticion({ respuestas }));
+    expect(leer.mock.calls).toEqual([['lpz'], ['scz']]);
+    expect((await manejador(peticion({ respuestas, ciudad: 'oru' }))).statusCode).toBe(400);
+  });
+
+  it('GET /consultorios?ciudad= devuelve solo esa ciudad', async () => {
+    const manejador = crearConsultorios({ leerCiudad: async (c) => centrosDe(c), leerTodos: async () => TODOS });
+    const cbba = JSON.parse((await manejador({ queryStringParameters: { ciudad: 'cbba' } })).body).consultorios;
+    expect(cbba.length).toBe(4);
+    expect(cbba.every((c) => c.ciudadId === 'cbba')).toBe(true);
+    expect(JSON.parse((await manejador({})).body).consultorios.length).toBe(TODOS.length);
+    expect((await manejador({ queryStringParameters: { ciudad: 'xyz' } })).statusCode).toBe(400);
   });
 });
 

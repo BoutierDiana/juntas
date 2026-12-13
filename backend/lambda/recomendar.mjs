@@ -1,13 +1,12 @@
 // POST /recomendar
-// Recibe las 6 respuestas, lee los consultorios de DynamoDB y devuelve los 3 mejores.
+// Recibe las 6 respuestas y el departamento, lee los centros de esa ciudad en DynamoDB y devuelve los 3 mejores.
 // La elección usa las mismas reglas que la app (frontend/src/logica/ranking.js).
 // Bedrock solo redacta la explicación; si falla, se usa la frase con reglas.
 // Las respuestas NO se guardan ni se escriben en los registros.
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
 import { recomendar, explicar } from '../../frontend/src/logica/ranking.js';
-import { responder, leerCuerpo, validarRespuestas, registrarError } from './comun.mjs';
+import { responder, leerCuerpo, validarRespuestas, validarCiudad, registrarError } from './comun.mjs';
+import { leerCiudadDeDynamo } from './consultorios.mjs';
 
 const INSTRUCCIONES = `Eres parte de una app que ayuda a mujeres con discapacidad motriz a elegir un consultorio ginecológico accesible.
 Para cada consultorio recibes lo que cumple y lo que le falta.
@@ -64,10 +63,13 @@ export function crearManejador({ leerConsultorios, redactar }) {
     if (cuerpo === null) return responder(400, { error: 'El cuerpo debe ser JSON.' });
     const respuestas = validarRespuestas(cuerpo.respuestas);
     if (!respuestas) return responder(400, { error: 'Respuestas no válidas.' });
+    // Sin departamento es Santa Cruz (versiones viejas de la app).
+    const ciudad = cuerpo.ciudad === undefined ? 'scz' : validarCiudad(cuerpo.ciudad);
+    if (!ciudad) return responder(400, { error: 'Departamento no válido.' });
 
     let consultorios;
     try {
-      consultorios = await leerConsultorios();
+      consultorios = await leerConsultorios(ciudad);
     } catch (error) {
       registrarError('leerConsultorios', error);
       return responder(503, { error: 'No pudimos leer los consultorios. Intenta de nuevo.' });
@@ -96,17 +98,17 @@ export function crearManejador({ leerConsultorios, redactar }) {
 }
 
 // --- Conexión real con AWS (solo se usa dentro de Lambda) ---
-const dynamo = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const bedrock = new BedrockRuntimeClient({ maxAttempts: 2, requestHandler: { requestTimeout: 6000 } });
 
-// Los consultorios casi no cambian: se guardan 5 minutos en memoria
+// Los consultorios casi no cambian: se guardan 5 minutos en memoria, por ciudad,
 // para no leer DynamoDB en cada búsqueda.
-let cache = { hasta: 0, datos: [] };
-async function leerConsultoriosDeDynamo() {
-  if (Date.now() < cache.hasta) return cache.datos;
-  const salida = await dynamo.send(new ScanCommand({ TableName: process.env.TABLA_CONSULTORIOS }));
-  cache = { hasta: Date.now() + 5 * 60 * 1000, datos: salida.Items ?? [] };
-  return cache.datos;
+const cache = new Map();
+async function leerConsultoriosDeDynamo(ciudad) {
+  const guardado = cache.get(ciudad);
+  if (guardado && Date.now() < guardado.hasta) return guardado.datos;
+  const datos = await leerCiudadDeDynamo(ciudad);
+  cache.set(ciudad, { hasta: Date.now() + 5 * 60 * 1000, datos });
+  return datos;
 }
 
 export const handler = crearManejador({

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import Icono from '../componentes/Icono.jsx';
 import Barra from '../componentes/Barra.jsx';
 import { CONSULTORIOS } from '../datos/consultorios-demo.js';
+import { DEPARTAMENTOS } from '../datos/ciudades.js';
 import { cargar, guardar } from '../logica/guardado.js';
 import { lineasFicha } from '../logica/ficha.js';
 import {
@@ -178,15 +179,18 @@ function RegistroEspecialista({ e, modo, campo }) {
       {actual === 'centro' && (
         <>
           <h1 className="titulo" id="titulo-centro">¿Dónde trabajas?</h1>
-          <div role="group" aria-labelledby="titulo-centro" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {CONSULTORIOS.map((c) => (
-              <button key={c.id} type="button" className="opcion" aria-pressed={borrador.consultorioId === c.id}
-                onClick={() => cambiar({ consultorioId: c.id })} style={{ fontSize: 18, minHeight: 64 }}>
-                <span className="opcion-texto">{c.nombre}</span>
-                {borrador.consultorioId === c.id && <span className="opcion-check"><Icono nombre="check" /></span>}
-              </button>
-            ))}
-          </div>
+          {DEPARTAMENTOS.filter((d) => d.disponible).map((d) => (
+            <div key={d.id} role="group" aria-label={`Centros de ${d.nombre}`} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <h2 className="titulo-chico">{d.nombre}</h2>
+              {CONSULTORIOS.filter((c) => c.ciudadId === d.id).map((c) => (
+                <button key={c.id} type="button" className="opcion" aria-pressed={borrador.consultorioId === c.id}
+                  onClick={() => cambiar({ consultorioId: c.id })} style={{ fontSize: 18, minHeight: 64 }}>
+                  <span className="opcion-texto">{c.nombre}</span>
+                  {borrador.consultorioId === c.id && <span className="opcion-check"><Icono nombre="check" /></span>}
+                </button>
+              ))}
+            </div>
+          ))}
         </>
       )}
       <div className="abajo">

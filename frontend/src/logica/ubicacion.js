@@ -1,10 +1,10 @@
 // Ubicación de la usuaria: calcula su zona y a qué distancia queda cada centro.
 // La posición exacta se queda en el celular: a la API solo se envía la zona.
 
-// Plaza 24 de Septiembre, el centro de Santa Cruz de la Sierra.
-export const CENTRO_CIUDAD = { lat: -17.7834, lng: -63.1821 };
-const RADIO_CENTRO_KM = 2.5; // dentro de este radio, la zona es "centro"
-const RADIO_CIUDAD_KM = 30; // más lejos, está fuera de la ciudad
+import { DEPARTAMENTOS, buscarDepartamento } from '../datos/ciudades.js';
+
+// Plaza 24 de Septiembre, el centro de Santa Cruz de la Sierra (ciudad por defecto).
+export const CENTRO_CIUDAD = buscarDepartamento('scz').plaza;
 
 // Distancia en línea recta entre dos puntos (fórmula de haversine).
 export function distanciaKm(a, b) {
@@ -15,16 +15,26 @@ export function distanciaKm(a, b) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-// Convierte una posición en una de las zonas del quiz.
-// Devuelve null si la posición está fuera de la ciudad.
-export function zonaDesde(posicion) {
-  const km = distanciaKm(CENTRO_CIUDAD, posicion);
-  if (km > RADIO_CIUDAD_KM) return null;
-  if (km <= RADIO_CENTRO_KM) return 'centro';
-  const norte = posicion.lat - CENTRO_CIUDAD.lat;
-  const este = (posicion.lng - CENTRO_CIUDAD.lng) * Math.cos((CENTRO_CIUDAD.lat * Math.PI) / 180);
+// Convierte una posición en una de las zonas del quiz, medida desde la plaza de su ciudad.
+// Devuelve null si la posición está fuera de esa ciudad.
+export function zonaDesde(posicion, ciudadId = 'scz') {
+  const { plaza, radioKm, radioCentroKm } = buscarDepartamento(ciudadId);
+  const km = distanciaKm(plaza, posicion);
+  if (km > radioKm) return null;
+  if (km <= radioCentroKm) return 'centro';
+  const norte = posicion.lat - plaza.lat;
+  const este = (posicion.lng - plaza.lng) * Math.cos((plaza.lat * Math.PI) / 180);
   if (Math.abs(norte) >= Math.abs(este)) return norte > 0 ? 'norte' : 'sur';
   return 'este-oeste';
+}
+
+// Departamento cuya ciudad queda más cerca de la posición, o null si está lejos de todas.
+export function ciudadDesde(posicion) {
+  const cerca = DEPARTAMENTOS
+    .map((d) => ({ d, km: distanciaKm(d.plaza, posicion) }))
+    .filter(({ d, km }) => km <= d.radioKm)
+    .sort((x, y) => x.km - y.km)[0];
+  return cerca?.d ?? null;
 }
 
 // "A 800 m de ti" o "A 2,3 km de ti".

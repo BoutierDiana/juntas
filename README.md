@@ -4,7 +4,7 @@
 
 Proyecto para el **Hackathon AWS desde Cero** de Código Facilito y AWS, diciembre de 2026.
 
-🌐 **Demo:** https://juntas.amplify.app
+🌐 **Demo:** https://juntas.amplify.app · en [Cochabamba](https://juntas.amplify.app/?ciudad=cbba) · en [La Paz](https://juntas.amplify.app/?ciudad=lpz)
 🎥 **Video:** https://
 
 > Los consultorios de la demo son **datos de ejemplo**, no son consultorios reales.
@@ -38,6 +38,7 @@ Funciona como un **quiz de botones grandes**: una pregunta por pantalla, sin tie
 
 ```mermaid
 flowchart TD
+    CI[Primera vez: tu departamento] --> D
     D[Primera vez: Mis datos<br/>nombre, edad y carnet] --> I
     I[¿Qué necesitas hoy?] --> A[Busco ginecóloga]
     I --> B[Ya tengo una cita]
@@ -54,6 +55,10 @@ flowchart TD
     AG -.-> IND[Indicaciones después de la cita]
     IND -.-> M
 ```
+
+### Tu departamento
+
+Lo primero que pregunta la app, **una sola vez**, es en qué departamento de Bolivia vive. Hoy hay centros de ejemplo en **Santa Cruz, Cochabamba y La Paz**. Los otros 6 departamentos aparecen como **"Próximamente"**. También se puede detectar con "Usar mi ubicación". Después lo cambia cuando quiera con el botón 📍 del inicio o desde "Mis datos", y la app le muestra solo los centros, las zonas y las distancias de su ciudad.
 
 ### Mis datos
 
@@ -142,7 +147,7 @@ flowchart LR
 | **AWS Amplify** | Publica la web app con HTTPS. |
 | **Amazon API Gateway** | Recibe las peticiones de la app. Limita a 10 peticiones por segundo y solo acepta llamadas desde la app (CORS). |
 | **AWS Lambda** | Tres funciones: elige los mejores consultorios según las respuestas, entrega la lista de consultorios y genera la voz. |
-| **Amazon DynamoDB** | Guarda los consultorios con su información de accesibilidad. |
+| **Amazon DynamoDB** | Guarda los consultorios con su información de accesibilidad. Un índice por ciudad (`porCiudad`) hace que cada departamento lea solo sus centros. |
 | **Amazon Polly** | Lee las pantallas en voz alta, en español (voz Lupe). |
 | **Amazon CloudWatch** | Registros sin datos personales, 4 alarmas de errores, un panel y una métrica que cuenta cuándo se usó el texto con reglas. |
 | **Amazon SNS** | Envía los avisos de las alarmas. |
@@ -159,9 +164,24 @@ La elección de consultorios y su explicación se hacen con **reglas claras**, n
 - En pantalla el carnet se ve tapado (`•••• 567 SC`), con un botón para mostrarlo. Puede borrar sus datos cuando quiera.
 - Las respuestas, la ficha y los datos de la cita también se guardan **solo en el celular**.
 - **Vista de la especialista (demo):** la paciente y la especialista comparten el mismo celular, y las citas e indicaciones se guardan solo ahí. A propósito **no** las guardamos en AWS: sin inicio de sesión, cualquiera que conozca la dirección de la API podría leer nombres y carnets.
-- A la API solo viajan las 6 respuestas del quiz, validadas contra una lista de valores permitidos.
+- A la API solo viajan las 6 respuestas del quiz y el departamento, validados contra una lista de valores permitidos.
 - La ubicación exacta se usa **solo en el celular** para calcular la zona y las distancias: no se guarda ni se envía a la API.
 - Los registros de AWS no guardan datos de salud ni direcciones IP.
+
+## Cómo llevar Juntas a tu ciudad
+
+La app está pensada para crecer **agregando datos, no reescribiendo código**. Para sumar, por ejemplo, Oruro:
+
+1. **Activar el departamento** en [`frontend/src/datos/ciudades.js`](frontend/src/datos/ciudades.js): cambiar `disponible: false` por `true`. Su plaza principal y su radio ya están cargados; desde esa plaza se calculan las zonas.
+2. **Agregar sus centros** en [`frontend/src/datos/consultorios-demo.js`](frontend/src/datos/consultorios-demo.js), con `ciudadId: 'oru'`, su dirección, coordenadas y qué tiene de accesibilidad (grúa, camilla que baja, etc.).
+3. **Desplegar** el backend: `cd backend && npm run deploy`. Carga los centros nuevos en DynamoDB.
+4. **Probar** con `https://juntas.amplify.app/?ciudad=oru`.
+
+Lo que **no** cambia: las preguntas, el ranking, la ficha, la voz, la vista de la especialista ni la infraestructura. Las pruebas automáticas revisan que la zona de cada centro coincida con sus coordenadas.
+
+**¿Cuánto cuesta una ciudad más?** Casi nada. Todo es serverless y se cobra por uso: Lambda, API Gateway y DynamoDB bajo demanda no cobran cuando no hay visitas, y cada ciudad lee solo sus propios centros.
+
+**Lo difícil no es la tecnología, son los datos.** Para una ciudad real hace falta una alianza con los centros de salud, y con organizaciones de personas con discapacidad, para **verificar en persona** la accesibilidad de cada consultorio. Ese es el siguiente paso del proyecto.
 
 ## Cómo ejecutarlo
 

@@ -6,6 +6,7 @@ import {
   limpiarNombre, nombreValido, edadValida, limpiarCarnet, carnetValido, carnetTapado, textoCarnet,
 } from '../logica/perfil.js';
 import { hayDictado, dictar } from '../logica/dictado.js';
+import { buscarDepartamento } from '../datos/ciudades.js';
 
 const CAMPOS = ['nombre', 'edad', 'carnet'];
 const VACIO = { nombre: '', edad: EDAD_INICIAL, carnet: '', extension: 'SC' };
@@ -65,7 +66,7 @@ export function Registro({ a, modo, campo }) {
       <Barra onAtras={atras} progreso={progreso} titulo={progreso ? undefined : 'Mis datos'}
         textoParaLeer={{ nombre: '¿Cómo te llamas?', edad: '¿Cuántos años tienes?', carnet: '¿Cuál es tu carnet de identidad?' }[actual]} />
       {modo === 'inicio' && paso === 0 && (
-        <p className="caja-beige">¡Bienvenida! Cuéntanos quién eres para armar tu ficha. Lo pedimos solo esta vez y puedes cambiarlo cuando quieras.</p>
+        <p className="caja-beige">Ahora cuéntanos quién eres para armar tu ficha. Lo pedimos solo esta vez y puedes cambiarlo cuando quieras.</p>
       )}
       {actual === 'nombre' && <PasoNombre borrador={borrador} cambiar={cambiar} avisar={a.avisar} />}
       {actual === 'edad' && <PasoEdad borrador={borrador} cambiar={cambiar} />}
@@ -201,6 +202,7 @@ export function MisDatos({ a }) {
             {verCarnet ? 'Ocultar' : 'Mostrar'}
           </button>
         )} />
+      <FilaDato etiqueta="Tu departamento" valor={buscarDepartamento(a.ciudad)?.nombre} onCambiar={() => a.ir('ciudad', { modo: 'cambiar' })} />
       <p className="nota">Se guardan solo en este celular. Solo salen de aquí cuando tú envías tu ficha.</p>
       <div className="abajo">
         <button type="button" className="boton boton-borde" onClick={() => setConfirmar(true)}>Borrar mis datos</button>

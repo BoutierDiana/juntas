@@ -1,12 +1,16 @@
 import Icono from '../componentes/Icono.jsx';
 import { primerNombre } from '../logica/perfil.js';
 import { textoDia } from '../logica/agenda.js';
+import { buscarDepartamento } from '../datos/ciudades.js';
 
 export function Inicio({ a }) {
   return (
     <div className="pantalla">
       <img src="/logo.png" alt="Juntas nos cuidamos" style={{ width: 250, maxWidth: '75%', alignSelf: 'center', mixBlendMode: 'multiply' }} />
       {a.perfil && <p className="texto" style={{ textAlign: 'center', fontSize: 20, fontWeight: 800, color: 'var(--vino-oscuro)', marginBottom: -8 }}>¡Hola, {primerNombre(a.perfil)}!</p>}
+      <button type="button" className="ciudad-actual" onClick={() => a.ir('ciudad', { modo: 'cambiar' })} aria-label={`Tu departamento: ${buscarDepartamento(a.ciudad)?.nombre}. Cambiar`}>
+        <Icono nombre="pin" />{buscarDepartamento(a.ciudad)?.nombre}<span>Cambiar</span>
+      </button>
       <h1 className="titulo" style={{ textAlign: 'center', fontSize: 30 }}>¿Qué necesitas hoy?</h1>
       <button type="button" className="boton-grande" style={{ background: 'var(--vino)', color: '#fff' }} onClick={a.empezarBusqueda}>
         <Icono nombre="buscar" />Busco ginecóloga/o
