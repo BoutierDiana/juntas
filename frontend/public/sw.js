@@ -2,26 +2,28 @@
 // Guarda la app en el teléfono para que abra aunque no haya internet.
 // No guarda nada de la API ni datos de salud: esos quedan en localStorage.
 
-const VERSION = 'juntas-v5';
+const VERSION = 'juntas-v6';
 const BASICOS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/ilustraciones/logo.webp',
-  '/iconos/icono-192.png',
-  '/iconos/icono-512.png',
-  '/iconos/icono-maskable-512.png',
-  '/iconos/favicon.png',
+  '/iconos/juntas-192.png',
+  '/iconos/juntas-512.png',
+  '/iconos/juntas-maskable-512.png',
+  '/iconos/juntas-favicon.png',
+  '/iconos/juntas-apple-180.png',
 ];
 
 // Al instalar: guarda la página y los archivos de la app (JS y CSS con nombre único).
 self.addEventListener('install', (evento) => {
   evento.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll(BASICOS);
+    // cache: 'reload' pide cada archivo de nuevo al servidor y no una copia vieja del navegador.
+    await cache.addAll(BASICOS.map((url) => new Request(url, { cache: 'reload' })));
     const html = await (await fetch('/index.html', { cache: 'no-store' })).text();
     const archivos = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
-    await cache.addAll(archivos);
+    await cache.addAll(archivos.map((url) => new Request(url, { cache: 'reload' })));
     await self.skipWaiting();
   })());
 });
